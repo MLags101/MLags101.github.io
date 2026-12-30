@@ -1,7 +1,98 @@
-<Callout tone="note" title="In progress">
-Salamander is being built this semester. Design details, CAD and flight results will be added as the project develops.
-</Callout>
-
 ## Overview
 
-Salamander is a completely custom micro quadcopter I'm building for my robotics classes this semester.
+Salamander is a small quadcopter I made from scratch, including the flight controller board, the 3D-printed frame, the firmware and the ground station software.
+
+I also used it for my ME 4012 project with SeokHwan Kim. We wrote four different attitude controllers for the quad's microcontroller and compared how they did in the model and in the air.
+
+<Gallery
+  columns={2}
+  aspect="4/3"
+  items={[
+    { src: 'salamander-desk.jpg', alt: 'Salamander on a workbench with its battery connected and status lights on', caption: 'Powered on at the bench.' },
+    { src: 'team.jpg', alt: 'Michael Lagana and SeokHwan Kim in the lab with Salamander', caption: 'With SeokHwan Kim, ME 4012.' },
+  ]}
+/>
+
+## From tricopter to quad
+
+Salamander started out as a tricopter. The motors I picked couldn't make enough thrust with only three of them, so I added a fourth and changed the frame to a normal X quad. The board already had four motor outputs, so it didn't need a redesign.
+
+<Figure src="tricopter-cad.png" alt="CAD model of the early tricopter concept with three arms and a battery holder on top" caption="The tricopter concept." contain />
+
+The final frame is a single printed part with the board on top, an ESC under each arm and the battery underneath. The prop guards are separate prints and went on after the first few flights.
+
+## Flight controller board
+
+The board is 48 × 52 mm with four copper layers. It carries an STM32WB5MMG module (microcontroller and Bluetooth), an ASM330LHHXG1 IMU, USB-C and the motor outputs.
+
+<PcbViewer id="salamander" caption="Salamander flight controller, rendered from its Gerber and STEP files." />
+
+<Figure src="salamander-board.jpg" alt="The purple Salamander board on a desk, wired to a motor and power" caption="Testing the first board with one motor." />
+
+### Getting the board working
+
+Most of the trouble I had testing the board came from the main STM chip. Its pads are packed close together and sit completely underneath the module, so I couldn't see a bad joint or touch one up with an iron. I had to find the open pads with a multimeter, then reflow the whole module and hope they connected.
+
+The IMU was the first problem. It never answered, and swapping the sensor didn't help, because the open pads were on the STM's side. Even after a lot of rework a few pads were still open, so I moved those signals to pins that did connect. The IMU's chip select went to a different pin, and motor 1 now runs through a wire from one of the LED headers.
+
+## Radio and ground station
+
+I originally planned to control the quad through the STM's built-in Bluetooth. In testing the signal wasn't strong or stable enough to trust in flight, so I switched to a pair of HC-12 radios at 433 MHz. Bluetooth is still there for setup.
+
+The controls are in a GUI that I made with agentic coding. A gamepad or RC transmitter plugs into the computer, and the GUI sends its commands to a Raspberry Pi Pico W that passes them to the radio. If the quad stops hearing from the ground for half a second it levels out, and after 1.5 seconds it lands.
+
+The quad also records each flight at 100 Hz, and the GUI downloads the log afterward.
+
+## Tuning from flight logs
+
+I tuned the quad over four firmware versions, using the log from each flight to decide what to change for the next one. In the first log the roll rate was shaking at about 35 Hz. That was the frame flexing, and the controller was making it worse. Lowering the gains, tuning roll and pitch separately and adding notch filters at the frame's frequencies got rid of most of it. Roll-rate noise went from 38.7 to 7.8 °/s RMS.
+
+<Chart id="salamander/frame-mode" caption="Roll-rate spectrum in position hold, first and last firmware." />
+
+<Chart id="salamander/roll-tracking" caption="Ten seconds of position hold from each of those flights." />
+
+<Chart id="salamander/tracking-error" caption="RMS angle error in position hold. Pitch got worse in 2.4.1, where both axes shared the same softer gains, and came back down once each axis had its own." />
+
+The 2.4.3 flight ended in a crash at 91 seconds, which was pilot error. The charts stop just before it.
+
+## Four controllers
+
+All four use the same model of the quad. Each axis is a double integrator with a motor lag and a time delay:
+
+<Tex block tex={String.raw`P(s) = \frac{B\,e^{-0.025s}}{s^2\,(0.030s + 1)}`} />
+
+<Tex tex="B" /> is how strongly the motors turn the quad. The CAD model gave 600.7 for roll and 508.3 for pitch, but in flight it was closer to 400 and 270. We designed for the flight values and checked each controller over a range around them. We wanted at least 45° of phase margin on the nominal model and 30° in the worst case.
+
+- **LQI:** full state feedback on angle and rate with an integrator, with gains from a quadratic cost.
+- **PID:** one loop on angle, tuned with MATLAB's `pidtune`.
+- **Cascade:** an outer angle loop commanding an inner rate PID. This is the structure most flight controllers use, and the one from the tuning above.
+- **Lead-lag:** a lead compensator for phase margin plus a lag for low-frequency gain, designed from the Bode plot.
+
+<Chart id="salamander/step-response" caption="Modeled response to an 11.6° roll command." />
+
+| Modeled roll result | LQI | PID | Cascade | Lead-lag |
+| --- | --- | --- | --- | --- |
+| Time to 90% | 366 ms | 379 ms | 286 ms | 445 ms |
+| Overshoot | 7% | 10% | 9% | 17% |
+| Phase margin, nominal | 45.1° | 46.1° | 38.1° | 45.0° |
+| Phase margin, worst case | 35.1° | 37.9° | 27.5° | 38.7° |
+| Peak tilt from a constant push | 15.8° | 18.5° | 5.2° | 37.9° |
+| Tilt left over after the push | 0° | 0° | 0° | 2.3° |
+
+<Chart id="salamander/margins" caption="Roll phase margin. Dashed lines are the two design rules." />
+
+The cascade is the quickest and resists a push best, but it misses both margin rules. Its higher gains leave less room for extra delay or a slower motor. Lead-lag has good margins but no integrator, so a constant push leaves it tilted.
+
+## Flying all four
+
+We flew all four on the same quad.
+
+<Columns cols={3}>
+  <Video src="/media/salamander/flight-lqi.mp4" caption="LQI." label="Salamander hovering on the LQI controller" mode="ambient" />
+  <Video src="/media/salamander/flight-pid.mp4" caption="PID." label="Salamander flying on the PID controller" mode="ambient" />
+  <Video src="/media/salamander/flight-cascade.mp4" caption="Cascade." label="Salamander hovering on the cascade controller" mode="ambient" />
+</Columns>
+
+<Chart id="salamander/tilt-by-law" caption="RMS tilt from level in one flight per law. The pilot's stick inputs were different each time, so this isn't a ranking." />
+
+The flights matched the model in one way: the cascade stayed closest to level and lead-lag moved around the most. To rank them properly we'd have to repeat the same stick inputs over several flights with each one. Salamander normally flies with the cascade.

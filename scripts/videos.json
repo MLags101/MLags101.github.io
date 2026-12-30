@@ -116,5 +116,59 @@
     "maxWidth": 720,
     "audio": false,
     "note": "portrait — testbed flight in the motion capture arena"
+  },
+  {
+    "in": "_archive/media-src/salamander/me4012-demo.mp4",
+    "out": "public/media/salamander/flight-lqi.mp4",
+    "start": 39.3,
+    "duration": 7.6,
+    "crop": "800:450:330:400",
+    "maxWidth": 800,
+    "audio": false,
+    "note": "ME 4012 flight test, LQI controller"
+  },
+  {
+    "in": "_archive/media-src/salamander/me4012-demo.mp4",
+    "out": "public/media/salamander/flight-pid.mp4",
+    "start": 24,
+    "duration": 7.7,
+    "crop": "800:450:400:250",
+    "maxWidth": 800,
+    "audio": false,
+    "note": "ME 4012 flight test, PID controller"
+  },
+  {
+    "in": "_archive/media-src/salamander/me4012-demo.mp4",
+    "out": "public/media/salamander/flight-cascade.mp4",
+    "start": 61.2,
+    "duration": 5.3,
+    "crop": "960:540:460:310",
+    "maxWidth": 960,
+    "audio": false,
+    "note": "ME 4012 flight test, Cascade controller"
+  },
+  {
+    "in": "_archive/media-src/remy/Media1.mov",
+    "out": "public/media/site/hero-remy.mp4",
+    "start": 8,
+    "duration": 12,
+    "crf": 27,
+    "audio": false,
+    "note": "Homepage slideshow — Remy driving itself through the gates"
+  },
+  {
+    "in": "_archive/media-src/remy/Media1.mov",
+    "out": "public/media/remy/racing-run.mp4",
+    "start": 5.5,
+    "duration": 27.5,
+    "audio": false,
+    "note": "AE 8803 run through the real gates"
+  },
+  {
+    "in": "_archive/media-src/kermit-lite/mode1.mp4",
+    "out": "public/media/kermit-lite/arm-mode.mp4",
+    "maxWidth": 960,
+    "audio": false,
+    "note": "Front arm frequency analysis"
   }
 ]

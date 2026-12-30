@@ -14,14 +14,20 @@ import {
   EXPERIENCE_LABELS,
   SKILL_GROUP_LABELS,
 } from '../lib/content';
-import { range } from '../lib/dates';
+import { range, monthYear, now, isCurrent, isUpcoming } from '../lib/dates';
 
 const featured = await getFeaturedProjects();
 const [lead, ...rest] = featured;
 const projects = await getProjects();
 const experience = await getExperience();
-const current = experience.filter((e) => !e.data.end && e.data.type !== 'leadership');
-const latestPast = experience.find((e) => e.data.end);
+const active = experience.find((e) => isCurrent(e.data) && e.data.type !== 'leadership');
+const upcoming = experience.filter((e) => isUpcoming(e.data)).at(-1);
+const latestPast = experience.find((e) => e.data.end && !isCurrent(e.data) && !isUpcoming(e.data));
+// The strip under the hero: what I'm doing now, and what's next (or the last role).
+const hud = [
+  active && { label: 'Now', entry: active },
+  upcoming ? { label: `From ${monthYear(upcoming.data.start)}`, entry: upcoming } : latestPast && { label: 'Recent', entry: latestPast },
+].filter((x) => !!x);
 
 const skills = await getSkills();
 const usage = await getSkillUsage();
@@ -44,9 +50,9 @@ const firstStill = slides[0]!.image ?? slides[0]!.poster!;
 const firstYear = Math.min(...projects.map((p) => p.data.start.getUTCFullYear()));
 const stats = [
   { value: String(projects.length), label: 'Projects' },
-  { value: String(experience.length), label: 'Roles' },
+  { value: String(experience.filter((e) => !isUpcoming(e.data)).length), label: 'Roles' },
   { value: String(projects.filter((p) => p.data.makerGrant).length), label: 'Maker Grants' },
-  { value: String(new Date().getUTCFullYear() - firstYear + 1), label: 'Years of projects' },
+  { value: String(now().getUTCFullYear() - firstYear + 1), label: 'Years of projects' },
 ];
 ---
 
@@ -107,31 +113,21 @@ const stats = [
       <div class="hero__ctas">
         <a class="btn btn--primary" href="/projects">Projects <Icon name="arrow-right" /></a>
         <a class="btn hero__btn" href="/experience">Experience</a>
-        <a class="btn hero__btn" href={site.resumePdf} download><Icon name="download" /> Resume</a>
+        {site.resumePdf && <a class="btn hero__btn" href={site.resumePdf} download><Icon name="download" /> Resume</a>}
       </div>
     </div>
 
     <div class="hero__hud">
       <div class="container hero__hud-inner">
         {
-          current.slice(0, 1).map((e) => (
+          hud.map(({ label, entry }) => (
             <div>
-              <span class="label">Now</span>
+              <span class="label">{label}</span>
               <span>
-                {e.data.positions[0]!.title} — {e.data.org.split(' · ')[0]}
+                {entry.data.positions[0]!.title} — {entry.data.org.replace(/ · Georgia Tech$/, '')}
               </span>
             </div>
           ))
-        }
-        {
-          latestPast && (
-            <div>
-              <span class="label">Recent</span>
-              <span>
-                {latestPast.data.positions[0]!.title} — {latestPast.data.org}
-              </span>
-            </div>
-          )
         }
         <div class="hero__hud-footage">
           <span class="label">Footage</span>
@@ -223,7 +219,7 @@ const stats = [
                   <span class="exp-row__title">{e.data.positions[0]!.title}</span>
                   <span class="exp-row__org">{e.data.org}</span>
                 </span>
-                <span class="exp-row__type label">{EXPERIENCE_LABELS[e.data.type]}</span>
+                <span class="exp-row__type label">{isUpcoming(e.data) ? 'Incoming' : EXPERIENCE_LABELS[e.data.type]}</span>
                 <span class="exp-row__date mono">{range(e.data.start, e.data.end)}</span>
                 <Icon name="arrow-right" class="exp-row__arrow" />
               </a>

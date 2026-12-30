@@ -8,7 +8,7 @@ A map of this repo: where things live, which file to open for common changes, an
 | ------------------- | ---------------------------------------------- | --------------------------------------------------------- |
 | **`src/data/`**     | **Facts**, as plain YAML files                 | a date, skill, spec, featured pick or contact detail changes |
 | **`src/content/`**  | **Write-ups** (text + photos) for each project | you're telling the story of a project                     |
-| `public/`           | Big files served as-is: videos, 3D models, resume PDF | you add a video / model / new resume                |
+| `public/`           | Big files served as-is: videos, 3D models             | you add a video / model                             |
 | `src/components/`, `src/pages/`, `src/styles/` | How the site looks and works | you want to change the design or add a feature |
 
 Everything else is plumbing you rarely touch.
@@ -22,20 +22,25 @@ Everything else is plumbing you rarely touch.
 | Edit a project's text or photos              | `src/content/projects/<slug>/index.mdx` and its `images/` folder                            |
 | Add a new project                            | `npm run new` (creates both of the above with `draft: true`)                                |
 | Change which projects show on the home page  | `featured: true` / `order:` in `src/data/projects.yaml`                                     |
+| Make a project's tile bigger on /projects    | `importance: 1`–`3` in `src/data/projects.yaml`                                             |
 | Add or edit a job, internship, lab or team   | `src/data/experience.yaml` (or `npm run new -- experience "Org"`)                           |
 | Add a paper / poster / talk                  | `src/data/research.yaml`                                                                    |
 | Add, rename or remove a tool                 | `src/data/skills.yaml`                                                                      |
 | Change name, tagline, "Aspiring Roboticist" line, email, links, GPA, nav | `src/data/site.yaml`                                            |
-| Replace the resume PDF                       | overwrite `public/resume/Michael-Lagana-Resume.pdf`                                         |
+| Bring the resume back (hidden for now)       | rename `src/pages/_resume.astro` to `resume.astro`, move the PDF from `src/assets/resume/` to `public/resume/`, uncomment `resumePdf` and the Resume `nav` line in `src/data/site.yaml` |
 | Add a company / org logo                     | square PNG/SVG in `src/assets/logos/`, then `logo: file.png` in `experience.yaml`           |
 | Add a video                                  | add a job to `scripts/videos.json` → `npm run media:videos` → `<Video src="/media/…" />`     |
 | Add a 3D CAD model with labeled parts        | `npm run model:optimize -- file.glb <id>` → edit `src/data/models/<id>.yaml` ([guide](docs/3D-MODELS.md)) |
+| Add a 3D model from a STEP assembly          | `npm run step:import -- file.STEP <id>` ([guide](docs/3D-MODELS.md#from-a-step-file))       |
 | Add an exploded view, fold or driving/flying loop | `motions:` in `src/data/models/<id>.yaml` → `npm run model:motions -- <id>` ([guide](docs/3D-MODELS.md#6-motions-exploded-views-folds-vehicle-paths)); robots: `motions:` in `src/data/robots/<id>.yaml` |
 | Recolor a 3D model                           | `appearance:` in `src/data/models/<id>.yaml` → re-run `model:optimize`                      |
 | Add an articulated robot (URDF)              | `npm run robot:import -- <ros-package-folder> <id>` → edit `src/data/robots/<id>.yaml` ([guide](docs/3D-MODELS.md#part-2--robots-from-urdf-robotviewer)) |
 | Add an interactive PCB (Gerbers + STEP)      | `npm run pcb:import -- <design-folder> <id>` → `<PcbViewer id="<id>" />` ([guide](docs/3D-MODELS.md#part-3--circuit-boards-pcbviewer)) |
 | Change the home page slideshow               | `heroSlides:` in `src/data/site.yaml` (files in `public/media/`)                           |
 | Make a lab the big section on /research      | `featured: true` (+ `gallery`, `video`, `advisor`, `orgUrl`) in `src/data/experience.yaml` |
+| Reserve a spot for a photo or video          | `<Placeholder file="…" need="…" alt="…" />` ([guide](docs/MEDIA.md#placeholders))           |
+| Add a chart                                  | `src/data/charts/<id>.json` → `<Chart id="<id>" />` ([guide](docs/CONTENT.md#charts))       |
+| Replay a ROS bag                             | `python scripts/import-bag.py <run.mcap> <id>` → `<BagReplay id="<id>" />` ([guide](docs/MEDIA.md#ros-bags)) |
 | Draw / edit a block diagram                  | `src/data/diagrams/<id>.yaml` → `<Diagram id="<id>" />`                                     |
 | Change colors, fonts, spacing                | `src/styles/tokens.css`                                                                     |
 | Check everything before pushing              | `npm run lint:content` then `npm run build`                                                 |
@@ -60,6 +65,7 @@ Everything else is plumbing you rarely touch.
 │   │   ├─ models/<id>.yaml   3D model: hotspots, camera, colors, animations
 │   │   ├─ robots/<id>.yaml   URDF robot: poses, sequence, colors
 │   │   ├─ pcbs/<id>.yaml     circuit board: name, alt text, which 3D model
+│   │   ├─ charts/<id>.json   chart data (Salamander's come from a script)
 │   │   └─ diagrams/<id>.yaml block diagram: nodes, links, traceable flows
 │   │
 │   ├─ content/projects/<slug>/   ★ WRITE-UPS
@@ -69,12 +75,14 @@ Everything else is plumbing you rarely touch.
 │   ├─ assets/              site photos (portrait, team) and logos/ — optimized at build
 │   ├─ components/
 │   │   ├─ media/           Figure, Gallery, Video, CompareSlider, ImageHotspots,
-│   │   │                   ModelViewer (GLB), RobotViewer (URDF), PcbViewer (Gerber), Lightbox
-│   │   ├─ data/            Diagram, Gantt, SpecSheet, BuildLog, LineageStrip
-│   │   ├─ cards/ layout/ ui/   ProjectCard · Header/Footer/Theme · Callout, Columns, Icon
+│   │   │                   ModelViewer (GLB), RobotViewer (URDF), PcbViewer (Gerber), Lightbox,
+│   │   │                   RacingSim, BagReplay, Placeholder; ui/Tex (LaTeX)
+│   │   ├─ data/            Chart, Diagram, Gantt, SpecSheet, BuildLog, LineageStrip
+│   │   ├─ cards/ layout/ ui/   ProjectCard, ProjectTile · Header/Footer/Theme · Callout, Columns, Icon
 │   ├─ layouts/             BaseLayout (every page), PageLayout, ProjectLayout
-│   ├─ pages/               one file per URL: index, projects/, experience/, research, about, resume, 404
-│   ├─ lib/                 content.ts (queries + computed links), dates.ts, media.ts
+│   ├─ pages/               one file per URL: index, projects/, experience/, research, about, 404 (_resume is hidden)
+│   ├─ lib/                 content.ts (queries + computed links), dates.ts, media.ts,
+│   │                       bento.ts (project grid), chart.ts, remy-sim/ (racing sim)
 │   ├─ styles/              tokens.css (design tokens), base, prose, motion, print, parts
 │   ├─ content.config.ts    the schemas — why bad data fails the build
 │   └─ site.config.ts       loads + validates site.yaml (don't edit)
@@ -84,7 +92,8 @@ Everything else is plumbing you rarely touch.
 │   ├─ models/<id>/         model.glb, parts.json, poster.webp
 │   ├─ robots/<id>/         URDF + compressed meshes (from robot:import)
 │   ├─ pcbs/<id>/           board renders, per-layer SVGs, manifest.json (from pcb:import)
-│   └─ resume/              the PDF
+│   ├─ replays/<id>.json    ROS bag replays (from import-bag.py)
+│   └─ sims/remy/           recorded racing runs (from record-racing-runs.py)
 │
 ├─ scripts/                 the tools behind `npm run …` (see below) + templates/
 ├─ .github/workflows/       CI (checks every branch) and Deploy (publishes main)
@@ -102,7 +111,7 @@ src/content/projects/    │      header · hero (photo, video or 3D) · sidebar
 ```
 
 The same `projects.yaml` entry also feeds:
-- the project's card on `/projects` and the home page
+- the project's tile on `/projects` and its card on the home page
 - the filters
 - the Experience timeline's "projects from here"
 - the "used in N projects" skill counts
@@ -125,6 +134,8 @@ Change a date once and every place updates.
 | `npm run model:motions -- <id>`                 | Bake the YAML `motions:` (explode / fold / path) into the GLB   |
 | `npm run robot:import -- <folder> <id>`         | URDF package (STL/DAE meshes) → compressed GLB meshes + YAML    |
 | `npm run pcb:import -- <folder> <id>`           | Gerbers (+ STEP) → board renders, layer views, 3D board model   |
+| `npm run step:import -- <file.STEP> <id>`       | STEP assembly → 3D model with named parts                       |
+| `npm run bento:check`                           | Checks the projects grid for every filter (add `-- --print` to see it) |
 
 **Dev-only extras:**
 - Add `?author` to any page URL in `npm run dev` for the hotspot and poster capture helpers.
@@ -134,6 +145,7 @@ Change a date once and every place updates.
 
 1. Work on a branch, then push. CI runs the type check, content lint, build and link check.
 2. Merge to `main`. The **Deploy** workflow builds and publishes to https://mlags101.github.io.
+   - It also rebuilds on the 1st of each month, so "Incoming" and "Present" labels stay right. GitHub pauses that schedule after 60 days without a commit; re-enable it in the Actions tab.
    - One-time setup: repo **Settings → Pages → Source: GitHub Actions**.
 
 ## When something breaks

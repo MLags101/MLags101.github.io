@@ -8,12 +8,17 @@ import Video from '../../components/media/Video.astro';
 import CompareSlider from '../../components/media/CompareSlider.astro';
 import ImageHotspots from '../../components/media/ImageHotspots.astro';
 import ModelViewer from '../../components/media/ModelViewer.astro';
+import RacingSim from '../../components/media/RacingSim.astro';
+import BagReplay from '../../components/media/BagReplay.astro';
+import Placeholder from '../../components/media/Placeholder.astro';
+import Chart from '../../components/data/Chart.astro';
 import Diagram from '../../components/data/Diagram.astro';
 import RobotViewer from '../../components/media/RobotViewer.astro';
 import PcbViewer from '../../components/media/PcbViewer.astro';
 import SpecSheet from '../../components/data/SpecSheet.astro';
 import Callout from '../../components/ui/Callout.astro';
 import Columns from '../../components/ui/Columns.astro';
+import Tex from '../../components/ui/Tex.astro';
 
 export async function getStaticPaths() {
   const projects = await getProjects();
@@ -26,7 +31,7 @@ Astro.locals.projectSlug = project.id;
 const { Content } = await render(await getProjectBody(project.id));
 
 /** Every component available inside project MDX without an import. See docs/CONTENT.md. */
-const components = { Figure, Gallery, Video, CompareSlider, ImageHotspots, ModelViewer, RobotViewer, PcbViewer, Diagram, SpecSheet, Callout, Columns };
+const components = { Figure, Gallery, Video, CompareSlider, ImageHotspots, ModelViewer, RobotViewer, PcbViewer, RacingSim, BagReplay, Placeholder, Chart, Diagram, SpecSheet, Callout, Columns, Tex };
 ---
 
 <ProjectLayout project={project}>

@@ -1,0 +1,93 @@
+---
+/**
+ * A slot for a photo or video that isn't here yet.
+ *
+ *   <Placeholder file="racing-run.mp4" need="10–20 s of Remy driving a course" alt="…" caption="…" />
+ *   <Placeholder columns={3} items={[{ file: 'build-1.jpg', need: '…', alt: '…', caption: '…' }, …]} />
+ *
+ * Photos go in src/content/projects/<slug>/images/, videos in public/media/<slug>/. Once the file
+ * is there it is shown as a normal <Figure>, <Gallery> or <Video>. Until then `npm run dev` shows
+ * a labeled box and the published site shows nothing. `npm run lint:content` lists open slots.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import Figure from './Figure.astro';
+import Gallery from './Gallery.astro';
+import Video from './Video.astro';
+
+interface Slot {
+  file: string;
+  /** What to shoot; shown in the box. */
+  need: string;
+  alt: string;
+  caption?: string;
+}
+interface Props extends Partial<Slot> {
+  items?: Slot[];
+  columns?: 2 | 3 | 4;
+  aspect?: string;
+}
+
+const { items, columns = 2, aspect, file, need, alt, caption } = Astro.props;
+const slug = Astro.locals.projectSlug!;
+const slots: Slot[] = items ?? [{ file: file!, need: need!, alt: alt!, caption }];
+const isVideo = (f: string) => f.endsWith('.mp4');
+const where = (f: string) => (isVideo(f) ? `public/media/${slug}/${f}` : `src/content/projects/${slug}/images/${f}`);
+const there = slots.filter((s) => fs.existsSync(path.join(process.cwd(), where(s.file))));
+const missing = import.meta.env.PROD ? [] : slots.filter((s) => !there.includes(s));
+const photos = there.filter((s) => !isVideo(s.file));
+---
+
+{there.filter((s) => isVideo(s.file)).map((s) => <Video src={`/media/${slug}/${s.file}`} caption={s.caption} label={s.alt} aspect={aspect} />)}
+{photos.length === 1 && <Figure src={photos[0]!.file} alt={photos[0]!.alt} caption={photos[0]!.caption} size={items ? 'prose' : 'wide'} />}
+{photos.length > 1 && <Gallery items={photos.map((s) => ({ src: s.file, alt: s.alt, caption: s.caption }))} columns={columns} aspect={aspect} />}
+{
+  missing.length > 0 && (
+    <div class="slots wide" style={`--cols:${Math.min(columns, missing.length)};--aspect:${aspect ?? '16/9'}`}>
+      {missing.map((s) => (
+        <div class="slot">
+          <p class="label">{isVideo(s.file) ? 'Video' : 'Photo'} needed · only visible in dev</p>
+          <p>{s.need}</p>
+          <code>{where(s.file)}</code>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+<style>
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--s-4);
+  }
+
+  .slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    aspect-ratio: var(--aspect);
+    max-height: 420px;
+    width: 100%;
+    padding: var(--s-4);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    text-align: center;
+    color: var(--text-2);
+  }
+
+  .slot p {
+    margin: 0;
+  }
+
+  .slot code {
+    font-size: var(--step--2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 640px) {
+    .slots { grid-template-columns: 1fr; }
+  }
+</style>

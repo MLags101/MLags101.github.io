@@ -1,0 +1,75 @@
+# 3D model — used by <ModelViewer id="kermit-lite" /> and as the Kermit Lite page hero.
+# Guide: docs/3D-MODELS.md · list part names: npm run model:parts -- kermit-lite
+# From: scripts/step-to-glb.py _archive/cad-src/kermit-lite.STEP _archive/cad-src/kermit-lite.glb --up y --tol 0.4 --angle 0.6
+# then: npm run model:optimize -- _archive/cad-src/kermit-lite.glb kermit-lite --ratio 0.35 --error 0.002
+src: /models/kermit-lite/model.glb
+poster: /models/kermit-lite/poster.webp
+alt: Kermit Lite CAD assembly, a quadcopter with four printed arms, a Raspberry Pi on top, a GPS on a mast and the battery underneath
+sizeMB: 0.9
+forward: -z
+cameraOrbit: 145deg 66deg 95%
+hotspots:
+  - id: gps
+    part: Here4-1
+    from: top
+    label: GPS
+    partNo: CubePilot Here4
+    detail: On a mast above the rest of the electronics.
+  - id: pi
+    part: RaspberryPi4ModelB-1
+    from: top
+    label: Raspberry Pi 4
+    detail: Runs the drone's side of Cheshire, which sends video and telemetry to the ground.
+  - id: camera
+    part: camera_mount-1
+    from: front
+    label: Camera
+    detail: The camera for the video link, on a printed mount.
+  - id: fc
+    part: CUBE Orange-1
+    from: left
+    label: Flight controller
+    partNo: CubePilot Cube Orange
+    detail: Sits between the two frame plates.
+  - id: flow
+    part: H-FLOW-1
+    from: bottom
+    label: Optical flow + distance sensor
+    partNo: Holybro H-Flow
+    detail: Faces the ground to measure drift and height.
+  - id: arm
+    part: front_arm-1
+    from: top
+    label: Arms
+    detail: Each arm and its landing leg are one printed part.
+  - id: motor
+    part: MII3011_motor-2
+    from: top
+    label: Motors
+    partNo: MII3011
+    detail: One bolted to the end of each arm.
+  - id: battery
+    part: Battery6S-1
+    from: left
+    label: Battery
+    partNo: 6S
+    detail: Under the frame.
+motions:
+  - id: explode
+    type: explode
+    label: Exploded view
+    mode: radial
+    distance: 0.8
+    fixed: ['main_frame_bottom-1']
+    stagger: 0.2
+appearance:
+  defaultColor: '#8b9099'
+  parts:
+    - { match: ['front_arm*', 'back_arm*'], color: '#2b2f35', roughness: 0.7 }
+    - { match: 'main_frame*', color: '#1d2024', roughness: 0.5 }
+    - { match: 'camera_mount-1', color: '#2b2f35', roughness: 0.7 }
+    - { match: 'Battery6S-1', color: '#2f7fb5', roughness: 0.6 }
+    - { match: 'MII3011_motor-*', color: '#b9975b', roughness: 0.4, metalness: 0.6 }
+    - { match: ['Here4*', 'CUBE*', 'H-FLOW*'], color: '#24272c', roughness: 0.5 }
+    - { match: 'RaspberryPi*', color: '#2c6e49', roughness: 0.5 }
+    - { match: ['Arducam*', 'ESC4in1*'], color: '#1c3f5e', roughness: 0.5 }

@@ -46,6 +46,7 @@ kermit-v3:
 | `status`    |          | `complete` (default) · `in-progress` · `paused` · `concept`                               |
 | `featured`  |          | `true` puts it on the home page. Keep 3–6 featured.                                       |
 | `makerGrant` |         | `true` if an Invention Studio Maker Grant funded it. The home page's Maker Grants count adds these up. |
+| `importance` |         | `0`–`3` (default 0). Makes the project's tile on /projects bigger. See below.             |
 | `order`     |          | Higher sorts first among featured projects and ties.                                      |
 | `draft`     |          | `true` = visible in `npm run dev` only.                                                   |
 | `role`      | ✓        | "Sole designer", "Drone Lead", …                                                          |
@@ -55,6 +56,7 @@ kermit-v3:
 | `coverAlt`  | ✓        | What the cover shows, for screen readers.                                                 |
 | `model`     |          | A 3D model id (`src/data/models/<id>.yaml`); replaces the hero image with the 3D viewer.  |
 | `heroVideo` |          | `/media/<slug>/clip.mp4` gives a video hero.                                              |
+| `hero`      |          | `false` leaves out the big image at the top (for a cover that is too small to show full width). |
 | `specs`     |          | `- { label: Mass, value: 1.08 kg }`, shown as the spec sheet. Quote values with commas: `value: "a, b"`. |
 | `lineage`   |          | `{ family: Kermit, version: V3, order: 3 }` builds an automatic version strip.            |
 | `related`   |          | `[other-slug]`, shown under "Related work".                                               |
@@ -62,6 +64,12 @@ kermit-v3:
 | `log`       |          | `- { date: 2025-05, title: …, note: … }`, shown as the build-log timeline.                |
 
 > **YAML gotcha:** inside `{ … }` or `[ … ]`, put quotes around any text containing a comma or colon, e.g. `{ label: Frame, value: "PLA, printed arms" }`.
+
+### The projects grid
+
+/projects shows every project newest first; ongoing ones count as newest. Tile size comes from how recently a project ended, compared with the newest one, plus its `importance`. An older project with `importance: 3` is about as big as a new one. Hovering a tile shows its summary, role and tools.
+
+`npm run bento:check` tests the layout for every filter. The sizes are set in `tileScore` in `src/lib/bento.ts`.
 
 ## The write-up — `src/content/projects/<slug>/index.mdx`
 
@@ -95,6 +103,11 @@ project's photo, write `other-slug/photo.jpg`.
 <ModelViewer id="kermit-v3" caption="…" />                         {/* docs/3D-MODELS.md */}
 <RobotViewer id="dum-i" caption="…" />                             {/* URDF — docs/3D-MODELS.md */}
 <PcbViewer id="typhoon" caption="…" />                             {/* Gerbers — docs/3D-MODELS.md */}
+<Chart id="salamander/step-response" caption="…" />                {/* src/data/charts/ */}
+<BagReplay id="remy-nav-run" caption="…" />                       {/* ROS bag — docs/MEDIA.md */}
+<Placeholder file="flight.mp4" need="…" alt="…" />                {/* docs/MEDIA.md */}
+<RacingSim seed={7} caption="…" />                                {/* Remy only */}
+<Tex block tex={String.raw`P(s) = \frac{B}{s^2}`} />              {/* LaTeX; drop `block` to use it in a sentence */}
 <Diagram id="eevi-signal-chain" caption="…" />                     {/* src/data/diagrams/ */}
 <CompareSlider before="v1.png" after="v2.png" beforeLabel="V1" afterLabel="V2" alt="…" />
 <SpecSheet specs={[{ label: 'Span', value: '450 mm' }]} title="Wing" />
@@ -111,6 +124,18 @@ Tables are written in Markdown and styled automatically (good for BOMs):
 
 **Finding hotspot coordinates:** run `npm run dev`, open the page with `?author` on the URL, and click the image. The `{ x, y }` is copied to your clipboard.
 
+### Charts
+
+A chart is one JSON file in `src/data/charts/`. The fields are listed under `ChartSpec` in `src/lib/chart.ts`: `type` (`line` or `bar`), `title`, `source` (`Model`, `Flight data`, `GustSim CFD` or `RoboWorkbench`, shown as a tag), `summary` for screen readers, axes, optional `limits` lines, and one or more `panels` of series. Set `points: true` on a series to draw a dot at every value.
+
+The Rakk and DUM-I(S) V2 charts are written by `python scripts/build-rakk-dumis-charts.py` from the exported results in `_archive/chart-src/`.
+
+Salamander's charts are generated. To rebuild them from the flight logs:
+
+```bash
+python scripts/build-salamander-charts.py <path to the Salamander project>
+```
+
 ## Experience — `src/data/experience.yaml`
 
 Jobs, internships, labs, teams. The key (e.g. `robonav:`) is the id a project's `context` points to.
@@ -121,7 +146,7 @@ Jobs, internships, labs, teams. The key (e.g. `robonav:`) is the id a project's 
 | `mark`                 | ≤ 6 chars badge text (shown when there's no logo).                          |
 | `logo`                 | A file in `src/assets/logos/` (square PNG/SVG, transparent background).     |
 | `type`                 | `internship` · `co-op` · `research` · `team` · `leadership`                 |
-| `start`, `end`         | `YYYY-MM`; leave `end` out while ongoing.                                   |
+| `start`, `end`         | `YYYY-MM`; leave `end` out while ongoing. A future `start` shows as "Incoming". |
 | `positions`            | Newest first: `- { title: Electronics Master, start: 2024-08 }`. Dates optional. |
 | `summary`              | A few plain sentences (≤ 480 chars) shown on the Experience page.           |
 | `highlights`           | Resume bullets, used on `/resume` only.                                      |
@@ -136,7 +161,7 @@ Jobs, internships, labs, teams. The key (e.g. `robonav:`) is the id a project's 
 
 ## Research outputs — `src/data/research.yaml`
 
-Papers, posters, talks, ongoing work. Research *positions* go in `experience.yaml` with `type: research`.
+Papers, posters, talks, ongoing work and finished research threads. Research *positions* go in `experience.yaml` with `type: research`.
 Fields: `title`, `kind` (`paper` · `poster` · `talk` · `thesis` · `report` · `ongoing`), `date`, `venue`, `authors`, `summary`, `links`, optional `experience` / `project` ids.
 
 ## Tools — `src/data/skills.yaml`

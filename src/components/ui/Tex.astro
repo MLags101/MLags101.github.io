@@ -1,0 +1,33 @@
+---
+/**
+ * A LaTeX equation, typeset at build time with KaTeX.
+ *
+ *   <Tex block tex={String.raw`P(s) = \frac{B\,e^{-0.025s}}{s^2}`} />     on its own line
+ *   the gain <Tex tex="B" /> …                                            inside a sentence
+ */
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+interface Props {
+  tex: string;
+  block?: boolean;
+}
+const { tex, block = false } = Astro.props;
+const html = katex.renderToString(tex, { displayMode: block, throwOnError: true, strict: 'error' });
+---
+
+{block ? <div class="tex" set:html={html} /> : <span set:html={html} />}
+
+<style>
+  .tex {
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin-block: var(--s-5);
+    padding-block: var(--s-2);
+    color: var(--text);
+  }
+
+  .tex :global(.katex-display) {
+    margin: 0;
+  }
+</style>

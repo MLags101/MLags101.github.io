@@ -19,7 +19,8 @@ import { spawnSync } from 'node:child_process';
 import pcbStackup from 'pcb-stackup';
 import gerberToSvg from 'gerber-to-svg';
 import whatsThatGerber from 'whats-that-gerber';
-import { Document, NodeIO } from '@gltf-transform/core';
+import { NodeIO } from '@gltf-transform/core';
+import { stepToDocument } from './lib/step.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const [dir, id] = process.argv.slice(2);
@@ -88,9 +89,12 @@ if (!layers.length) {
   process.exit(1);
 }
 
+// maskColor in src/data/pcbs/<id>.yaml matches the render to the real board (default green).
+const cfgFile = path.join(ROOT, 'src/data/pcbs', `${id}.yaml`);
+const maskColor = fs.existsSync(cfgFile) ? fs.readFileSync(cfgFile, 'utf8').match(/^maskColor:\s*['"]([^'"]+)['"]/m)?.[1] : undefined;
 const stack = await pcbStackup(
   layers.map((l) => ({ filename: path.basename(l.file), gerber: fs.createReadStream(l.file), side: l.side, type: l.type })),
-  { outlineGapFill: 0.05 },
+  { outlineGapFill: 0.05, ...(maskColor && { color: { sm: maskColor } }) },
 );
 
 const out = path.join(ROOT, 'public/pcbs', id);
@@ -136,41 +140,16 @@ console.log(`✓ public/pcbs/${id}/ — ${stack.top.width.toFixed(1)} × ${stack
 const step = files.find((f) => /\.(step|stp)$/i.test(f));
 let modelId = null;
 if (step) {
-  const { default: occtimportjs } = await import('occt-import-js');
-  const occt = await occtimportjs();
-  const r = occt.ReadStepFile(new Uint8Array(fs.readFileSync(step)), {
-    linearUnit: 'meter',
-    linearDeflectionType: 'bounding_box_ratio',
-    linearDeflection: 0.002,
-    angularDeflection: 0.5,
-  });
-  if (!r.success) console.warn('! STEP import failed — skipping the 3D model');
-  else {
-    const doc = new Document();
-    const buffer = doc.createBuffer();
-    const scene = doc.createScene();
-    // STEP is Z-up; glTF is Y-up.
-    const root = doc.createNode('board').setRotation([-Math.SQRT1_2, 0, 0, Math.SQRT1_2]);
-    scene.addChild(root);
-    const mats = new Map();
-    r.meshes.forEach((m, i) => {
-      const rgb = m.color ?? [0.6, 0.62, 0.65];
-      const key = rgb.map((x) => x.toFixed(3)).join(',');
-      if (!mats.has(key)) mats.set(key, doc.createMaterial(`c${mats.size}`).setBaseColorFactor([...rgb, 1]).setRoughnessFactor(0.55).setMetallicFactor(0));
-      const prim = doc
-        .createPrimitive()
-        .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(m.attributes.position.array)).setBuffer(buffer))
-        .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(m.index.array)).setBuffer(buffer))
-        .setMaterial(mats.get(key));
-      if (m.attributes.normal) prim.setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(new Float32Array(m.attributes.normal.array)).setBuffer(buffer));
-      root.addChild(doc.createNode(m.name && !/^Open CASCADE/.test(m.name) ? m.name : `part-${i}`).setMesh(doc.createMesh().addPrimitive(prim)));
-    });
+  try {
+    const { doc } = await stepToDocument(step, { deflection: Number(process.env.PCB_DEFLECTION ?? 0.002) });
     const raw = path.join(ROOT, '_archive/cad-src', `${id}-board.glb`);
     fs.mkdirSync(path.dirname(raw), { recursive: true });
     await new NodeIO().write(raw, doc);
     modelId = `${id}-board`;
     const res = spawnSync(process.execPath, [path.join(ROOT, 'scripts/optimize-model.mjs'), raw, modelId, '--ratio', '0.6'], { stdio: 'inherit' });
     if (res.status !== 0) modelId = null;
+  } catch (err) {
+    console.warn(`! ${err.message} — skipping the 3D model`);
   }
 }
 

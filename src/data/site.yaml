@@ -13,14 +13,14 @@ description: >-
   Portfolio of Michael Lagana — Georgia Tech aerospace engineering student building UAVs,
   robots, PCBs and flight test hardware.
 # Shown on About and in the footer. Leave empty ('') to hide.
-availability: Open to 2027 full-time & internship roles
+availability: ''
 
 location: Atlanta, GA
 email: michaell92601@gmail.com
 links:
   linkedin: https://www.linkedin.com/in/mlagana6
-# Put the PDF at public/resume/ and point to it here.
-resumePdf: /resume/Michael-Lagana-Resume.pdf
+# Hidden for now. To bring the resume back, see "Bring the resume back" in SITE_GUIDE.md.
+# resumePdf: /resume/Michael-Lagana-Resume.pdf
 
 education:
   school: Georgia Institute of Technology
@@ -37,7 +37,11 @@ education:
 # seconds = how long it stays up (default 7). poster defaults to the video's .jpg.
 heroSlides:
   - { video: /media/site/hero-urc.mp4, poster: /media/site/hero-urc.webp, caption: EEVi · URC 2025 · Utah desert, href: /projects/eevi, seconds: 9 }
-  - { image: /media/site/hero-arl.webp, caption: ARL swarm testbed · Georgia Tech, href: /projects/arl-swarm-testbeds }
+  - { image: /media/site/hero-salamander.webp, caption: Salamander · 151 g quadcopter, href: /projects/salamander }
+  - { video: /media/site/hero-remy.mp4, caption: Remy · driving itself through the gates, href: /projects/remy, seconds: 12 }
+  - { image: /media/site/hero-rakk.webp, caption: Rakk · airflow in GustSim, href: /projects/rakk }
+  - { image: /media/site/hero-kermit-lite.webp, caption: Kermit Lite · long-range video link, href: /projects/kermit-lite }
+  - { image: /media/site/hero-arl.webp, caption: ARL swarm testbed · 2025–26, href: /projects/arl-swarm-testbeds }
   - { video: /media/kermit-v3/flight.mp4, caption: Kermit V3 · test flight, href: /projects/kermit-v3, seconds: 7.5 }
   - { image: /media/site/hero-mr-toad.webp, caption: Mr Toad · rover, href: /projects/mr-toad }
   - { image: /media/site/hero-kermit-v3.webp, caption: Kermit V3 · pre-flight, href: /projects/kermit-v3 }
@@ -50,4 +54,4 @@ nav:
   - { href: /experience, label: Experience }
   - { href: /research, label: Research }
   - { href: /about, label: About }
-  - { href: /resume, label: Resume }
+  # - { href: /resume, label: Resume }

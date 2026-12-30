@@ -6,6 +6,7 @@
 import type { ImageMetadata } from 'astro';
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import { resolveImage } from './media';
+import { now } from './dates';
 
 type ProjectData = CollectionEntry<'projects'>['data'];
 type ExperienceData = CollectionEntry<'experience'>['data'];
@@ -34,7 +35,7 @@ const sitePhotos = import.meta.glob<{ default: ImageMetadata }>('/src/assets/sit
 /** Drafts render in `astro dev` (with a DRAFT ribbon) but never ship. */
 const visible = ({ data }: { data: { draft?: boolean } }) => !(import.meta.env.PROD && data.draft);
 
-const NOW = new Date();
+const NOW = now();
 const endOf = (d: { end?: Date }) => (d.end ?? NOW).getTime();
 
 export const CATEGORY_LABELS: Record<ProjectData['category'], string> = {
@@ -93,9 +94,9 @@ async function allProjects() {
   return cache;
 }
 
-/** All visible projects, newest first (ongoing work counts as "now"); `order` breaks ties. */
+/** All visible projects, newest first (ongoing work counts as "now"); ties go by `order`, then the later start. */
 export async function getProjects() {
-  return (await allProjects()).filter(visible).sort((a, b) => endOf(b.data) - endOf(a.data) || b.data.order - a.data.order);
+  return (await allProjects()).filter(visible).sort((a, b) => endOf(b.data) - endOf(a.data) || b.data.order - a.data.order || b.data.start.getTime() - a.data.start.getTime());
 }
 
 export async function getFeaturedProjects() {

@@ -29,6 +29,32 @@ One-off: `npm run media:videos -- in.mov public/media/<slug>/clip.mp4 --start 2 
 Needs ffmpeg on your PATH (`winget install -e --id Gyan.FFmpeg`, then open a new terminal).
 If the poster comes out sideways, add `"rotate": "cw"` / `"ccw"` to the job and re-run with `--force`.
 
+To cut out part of the frame, add `"crop": "width:height:x:y"` in source pixels.
+
+## Placeholders
+
+A placeholder holds a spot for a photo or video you don't have yet:
+
+```mdx
+<Placeholder file="racing-run.mp4" need="10–20 s of Remy driving a course" alt="…" caption="…" />
+<Placeholder columns={2} items={[{ file: 'build-1.jpg', need: '…', alt: '…' }, …]} />
+```
+
+- `npm run dev` shows a labeled box. The published site shows nothing.
+- To fill it, add a file with that name: photos in `src/content/projects/<slug>/images/`, videos in `public/media/<slug>/`. It then shows as a normal photo or video.
+- `npm run lint:content` lists the open slots.
+
+## ROS bags
+
+`<BagReplay>` plays back a Nav2 route: map, lidar, planned path, driven path and speed.
+
+```bash
+pip install numpy mcap mcap-ros2-support
+python scripts/import-bag.py path/to/run.mcap remy-nav-run
+```
+
+This writes `public/replays/<id>.json`. The script doesn't open camera topics or write dates, but the map is a floor plan of wherever the bag was recorded.
+
 ## The archive
 
 `_archive/` (git-ignored, local only) holds everything removed in the 2026 redesign: the old Jekyll

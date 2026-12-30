@@ -1,0 +1,68 @@
+# 3D model — used as the DUM-I(S) V2 page hero. Guide: docs/3D-MODELS.md · part names: npm run model:parts -- dumis-v2
+# From: scripts/step-to-glb.py _archive/cad-src/dumis-v2.step _archive/cad-src/dumis-v2.glb --up z --tol 0.4 --angle 0.6
+# then: npm run model:optimize -- _archive/cad-src/dumis-v2.glb dumis-v2 --ratio 0.35 --error 0.002
+src: /models/dumis-v2/model.glb
+poster: /models/dumis-v2/poster.webp
+alt: CAD assembly of the DUM-I(S) V2 arm stretched out straight, from the square base through six motors to the hand
+sizeMB: 1.8
+forward: +x
+cameraOrbit: 25deg 64deg 80%
+hotspots:
+  - id: j1
+    part: Base-1
+    from: top
+    label: J1 · Base
+    partNo: GIM6010-8
+    detail: Turns the whole arm. The motor sits inside the base, and a turntable bearing takes the load.
+  - id: j2
+    part: Turret-1
+    from: top
+    label: J2 · Shoulder
+    partNo: GIM8115-36
+    detail: The strongest motor on the arm, since it holds up everything after it.
+  - id: j3
+    part: UpperArm-1
+    from: top
+    label: J3 · Elbow
+    partNo: GIM6010-48
+    detail: At the end of the upper arm, 500 mm from the shoulder.
+  - id: j4
+    part: Forearm-1
+    from: top
+    label: J4 · Forearm roll
+    partNo: GIM8108-8
+    detail: Turns the wrist and hand about the forearm.
+  - id: j5
+    part: Wrist-1
+    from: top
+    label: J5 · Wrist
+    partNo: GIM4310-36
+    detail: Tilts the hand up and down.
+  - id: j6
+    part: Tool-1
+    from: top
+    label: J6 · Flange
+    partNo: GIM4310-10
+    detail: Turns the hand.
+  - id: hand
+    part: Flange-1
+    from: front
+    label: Hand
+    partNo: 4× Feetech STS3215
+    detail: Two pairs of jaws on steel rails, with a camera looking at the fingertips.
+motions:
+  - id: explode
+    type: explode
+    label: Exploded view
+    mode: axis
+    axis: +x
+    anchor: min
+    distance: 0.5
+    stagger: 0.2
+appearance:
+  defaultColor: '#aab0b8'
+  parts:
+    - { match: 'Base-1', color: '#5b626b', roughness: 0.5, metalness: 0.4 }
+    - { match: ['Turret-1', 'UpperArm-1', 'Forearm-1', 'Tool-1'], color: '#aab0b8', roughness: 0.45, metalness: 0.5 }
+    - { match: 'Wrist-1', color: '#2b2f35', roughness: 0.6 }
+    - { match: 'Flange-1', color: '#4a5059', roughness: 0.6 }

@@ -1,0 +1,406 @@
+---
+/**
+ * <Chart id="salamander/step-response" caption="…" />
+ *
+ * Line or bar chart from src/data/charts/<id>.json (spec: ChartSpec in src/lib/chart.ts).
+ * Drawn as SVG at build time, redrawn at the real width in the browser. Hover, touch or the
+ * arrow keys read out values; legend buttons hide a line; "Data" opens the numbers as a table.
+ * Every chart is tagged with where its numbers come from (model or flight data).
+ */
+import { renderChart, slotOf, fmt, type ChartSpec } from '../../lib/chart';
+
+interface Props {
+  id: string;
+  caption?: string;
+}
+
+const { id, caption } = Astro.props;
+const specs = import.meta.glob<{ default: ChartSpec }>('/src/data/charts/**/*.json', { eager: true });
+const spec = specs[`/src/data/charts/${id}.json`]?.default;
+if (!spec) throw new Error(`<Chart id="${id}">: no src/data/charts/${id}.json`);
+const first = spec.panels[0]!;
+const legend = first.series.map((s, i) => ({ ...s, slot: slotOf(first, i) }));
+const line = spec.type === 'line';
+
+// The table lists every bar, and about a dozen evenly spaced samples of a line.
+const rows = spec.panels.map((p) => {
+  const step = line ? Math.max(1, Math.round((p.x.length - 1) / 12)) : 1;
+  return { title: p.title, idx: p.x.map((_, i) => i).filter((i) => i % step === 0) };
+});
+---
+
+<figure class="chart wide" data-chart>
+  <script type="application/json" set:html={JSON.stringify(spec).replace(/</g, '\\u003c')} />
+  <div class="chart__head">
+    <p class="chart__title">{spec.title}</p>
+    <span class:list={['chart__source label', spec.source === 'Flight data' && 'is-measured']}>{spec.source}</span>
+  </div>
+  {
+    legend.length > 1 && (
+      <div class="chart__legend">
+        {legend.map((s) =>
+          line ? (
+            <button type="button" aria-pressed="true" data-key={s.name}>
+              <i class:list={['key', s.reference ? 'is-ref' : `s${s.slot}`]} />
+              {s.name}
+            </button>
+          ) : (
+            <span>
+              <i class:list={['key key--bar', `s${s.slot}`]} />
+              {s.name}
+            </span>
+          ),
+        )}
+      </div>
+    )
+  }
+  <div class="chart__plot" data-plot role="img" aria-label={spec.summary} tabindex={line ? 0 : undefined}>
+    <div class="chart__svg" data-svg set:html={renderChart(spec, 760).svg} />
+    <div class="chart__tip" data-tip-box hidden></div>
+  </div>
+  <details class="chart__data">
+    <summary class="label">Data</summary>
+    {
+      spec.panels.map((p, k) => (
+        <div class="chart__table">
+          <table>
+            {p.title && <caption>{p.title}</caption>}
+            <thead>
+              <tr>
+                <th>{spec.x.label}{spec.x.unit && ` (${spec.x.unit})`}</th>
+                {p.series.map((s) => <th>{s.name}{spec.y.unit && ` (${spec.y.unit})`}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {rows[k]!.idx.map((i) => (
+                <tr>
+                  <td>{p.x[i]}</td>
+                  {p.series.map((s) => <td>{s.y[i] === null ? '–' : fmt(s.y[i]!, { ...spec.y, unit: undefined })}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))
+    }
+    {spec.limits && <p class="chart__limits">Dashed lines: {spec.limits.map((l) => l.label).join('; ')}.</p>}
+  </details>
+  <figcaption>
+    <span class="label chart__num"></span>
+    <span>{caption ?? spec.summary}</span>
+  </figcaption>
+</figure>
+
+<style is:global>
+  .chart {
+    --c1: #338ced;
+    --c2: #e76624;
+    --c3: #00a888;
+    --c4: #d28e05;
+    counter-increment: fig;
+    min-width: 0;
+  }
+
+  :root[data-theme='light'] .chart {
+    --c1: #257de0;
+    --c2: #f47230;
+    --c3: #00b894;
+    --c4: #f2a600;
+  }
+
+  .chart .s1 { --s: var(--c1); }
+  .chart .s2 { --s: var(--c2); }
+  .chart .s3 { --s: var(--c3); }
+  .chart .s4 { --s: var(--c4); }
+
+  .chart__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+
+  .chart__title {
+    margin: 0;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .chart__source {
+    flex: none;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+  }
+
+  .chart__source.is-measured {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .chart__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-4);
+    margin-top: var(--s-3);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+
+  .chart__legend button,
+  .chart__legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 1.75rem;
+    color: inherit;
+  }
+
+  .chart__legend button:hover {
+    color: var(--text);
+  }
+
+  .chart__legend button[aria-pressed='false'] {
+    color: var(--text-3);
+    text-decoration: line-through;
+  }
+
+  .chart__legend button[aria-pressed='false'] .key {
+    opacity: 0.35;
+  }
+
+  .chart .key {
+    width: 16px;
+    height: 2px;
+    background: var(--s);
+  }
+
+  .chart .key--bar {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .chart .key.is-ref {
+    background: var(--text-3);
+  }
+
+  .chart__plot {
+    position: relative;
+    margin-top: var(--s-3);
+    touch-action: pan-y;
+  }
+
+  .chart__svg svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font-family: var(--font-sans);
+  }
+
+  .chart .c-grid { stroke: var(--line); stroke-width: 1; }
+  .chart .c-axis { stroke: var(--line-strong); stroke-width: 1; }
+  .chart .c-limit { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .chart .c-tick { fill: var(--text-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .chart .c-label { fill: var(--text-3); font-size: 11.5px; }
+  .chart .c-limit-label { fill: var(--text-2); font-size: 11.5px; }
+  .chart .c-title { fill: var(--text); font-size: 13px; font-weight: 600; }
+  .chart .c-cat { fill: var(--text-2); font-size: 12.5px; }
+  .chart .c-value { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; fill: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .chart .c-line { fill: none; stroke: var(--s); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .c-line.is-ref { stroke: var(--text-3); stroke-width: 1.5; }
+  .chart .c-point { fill: var(--s); stroke: var(--surface); stroke-width: 2; }
+  .chart .c-fill { fill: var(--s); }
+  .chart .c-hit { fill: transparent; }
+  .chart .c-bar:hover .c-fill { filter: brightness(1.15); }
+  .chart .c-hover line { stroke: var(--line-strong); }
+  .chart .c-hover circle { fill: var(--s); stroke: var(--bg); stroke-width: 2; }
+
+  .chart__tip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    padding: var(--s-2) var(--s-3);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--bg-elev);
+    box-shadow: var(--shadow);
+    font-size: var(--step--2);
+    line-height: 1.6;
+    color: var(--text-2);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .chart__tip[hidden] { display: none; }
+  .chart__tip div { display: flex; align-items: center; gap: 0.5rem; }
+  .chart__tip b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+  .chart__data {
+    margin-top: var(--s-2);
+  }
+
+  .chart__data summary {
+    width: fit-content;
+    cursor: pointer;
+    padding-block: 0.3rem;
+  }
+
+  .chart__table {
+    overflow-x: auto;
+    margin-top: var(--s-2);
+  }
+
+  .chart__table table {
+    border-collapse: collapse;
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart__table caption { text-align: left; font-weight: 600; padding-bottom: var(--s-1); }
+  .chart__table th,
+  .chart__table td { padding: 0.3rem 1rem 0.3rem 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .chart__limits { font-size: var(--step--1); color: var(--text-3); }
+
+  .chart figcaption {
+    display: flex;
+    gap: var(--s-3);
+    margin-top: var(--s-2);
+    font-size: var(--step--1);
+    color: var(--text-3);
+    line-height: 1.5;
+  }
+
+  .chart__num::before {
+    content: 'FIG.\00a0' counter(fig, decimal-leading-zero);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  import { renderChart, slotOf, fmt, type ChartSpec, type Rendered } from '../../lib/chart';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-chart]')) {
+    const full = JSON.parse(root.querySelector('script[type="application/json"]')!.textContent!) as ChartSpec;
+    const plot = root.querySelector<HTMLElement>('[data-plot]')!;
+    const holder = root.querySelector<HTMLElement>('[data-svg]')!;
+    const tip = root.querySelector<HTMLElement>('[data-tip-box]')!;
+    const keys = [...root.querySelectorAll<HTMLButtonElement>('[data-key]')];
+    const off = new Set<string>();
+    let spec = full;
+    let r: Rendered;
+    let width = 0;
+
+    const draw = () => {
+      // Hidden lines keep their color slot, and the axis stays put so lines remain comparable.
+      spec = {
+        ...full,
+        y: { ...full.y, ...bounds },
+        panels: full.panels.map((p) => ({ ...p, series: p.series.map((s, i) => ({ ...s, slot: slotOf(p, i) })).filter((s) => !off.has(s.name)) })),
+      };
+      r = renderChart(spec, width);
+      holder.innerHTML = r.svg;
+    };
+    const all = full.panels.flatMap((p) => p.series.flatMap((s) => s.y.filter((v): v is number => v !== null)));
+    const bounds = full.type === 'line' ? { min: full.y.min ?? Math.min(0, ...all), max: full.y.max ?? Math.max(...all) * 1.06 } : {};
+    new ResizeObserver(([e]) => {
+      const w = Math.round(e!.contentRect.width);
+      if (w && w !== width) {
+        width = w;
+        draw();
+      }
+    }).observe(plot);
+
+    keys.forEach((b) =>
+      b.addEventListener('click', () => {
+        const name = b.dataset.key!;
+        if (off.has(name)) off.delete(name);
+        else if (off.size < keys.length - 1) off.add(name);
+        b.setAttribute('aria-pressed', String(!off.has(name)));
+        draw();
+      }),
+    );
+
+    const place = (x: number, y: number) => {
+      tip.hidden = false;
+      const left = x + 14 + tip.offsetWidth > width ? x - 14 - tip.offsetWidth : x + 14;
+      tip.style.transform = `translate(${Math.max(0, left)}px, ${Math.max(0, y)}px)`;
+    };
+    const hide = () => {
+      tip.hidden = true;
+      holder.querySelector('.c-hover')?.replaceChildren();
+    };
+
+    if (full.type === 'bar') {
+      plot.addEventListener('pointermove', (e) => {
+        const g = (e.target as Element).closest<SVGElement>('[data-tip]');
+        if (!g) return hide();
+        tip.textContent = g.dataset.tip!;
+        const b = plot.getBoundingClientRect();
+        place(e.clientX - b.left, e.clientY - b.top - 40);
+      });
+      plot.addEventListener('pointerleave', hide);
+      continue;
+    }
+
+    const NS = 'http://www.w3.org/2000/svg';
+    let at: [number, number] = [0, 0];
+    const read = (k: number, i: number) => {
+      at = [k, i];
+      const p = spec.panels[k]!, f = r.frames[k]!, x = r.sx(k, p.x[i] as number);
+      const g = holder.querySelector('.c-hover')!;
+      const el = (n: string, a: Record<string, string | number>) => {
+        const o = document.createElementNS(NS, n);
+        for (const [key, v] of Object.entries(a)) o.setAttribute(key, String(v));
+        return o;
+      };
+      const head = document.createElement('div');
+      head.textContent = `${full.x.label} ${fmt(p.x[i] as number, full.x)}`;
+      const rowsOut = [head];
+      const marks: Element[] = [el('line', { x1: x, x2: x, y1: f.y0, y2: f.y1 })];
+      p.series.forEach((s, n) => {
+        const v = s.y[i];
+        if (v === null || v === undefined) return;
+        const cls = s.reference ? 'is-ref' : `s${slotOf(p, n)}`;
+        if (!s.reference) marks.push(el('circle', { cx: x, cy: r.sy(k, v), r: 4.5, class: cls }));
+        const row = document.createElement('div');
+        const key = Object.assign(document.createElement('i'), { className: `key ${cls}` });
+        const b = document.createElement('b');
+        b.textContent = fmt(v, full.y);
+        row.append(key, b, s.name);
+        rowsOut.push(row);
+      });
+      g.replaceChildren(...marks);
+      tip.replaceChildren(...rowsOut);
+      place(x, f.y0);
+    };
+    const nearest = (e: PointerEvent) => {
+      const b = plot.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
+      const f = r.frames.find((q) => px >= q.x0 - 20 && px <= q.x1 + 12 && py >= q.y0 - 20 && py <= q.y1 + 30);
+      if (!f) return hide();
+      const xs = spec.panels[f.panel]!.x as number[];
+      let best = 0;
+      xs.forEach((v, i) => Math.abs(r.sx(f.panel, v) - px) < Math.abs(r.sx(f.panel, xs[best]!) - px) && (best = i));
+      read(f.panel, best);
+    };
+    plot.addEventListener('pointermove', nearest);
+    plot.addEventListener('pointerdown', nearest);
+    plot.addEventListener('pointerleave', hide);
+    plot.addEventListener('blur', hide);
+    plot.addEventListener('keydown', (e) => {
+      const n = spec.panels[at[0]]!.x.length, jump = Math.max(1, Math.round(n / 60));
+      const d = e.key === 'ArrowRight' ? jump : e.key === 'ArrowLeft' ? -jump : 0;
+      if (e.key === 'Escape') return hide();
+      if (!d) return;
+      e.preventDefault();
+      let [k, i] = at;
+      i += d;
+      if (i >= n && k < spec.panels.length - 1) [k, i] = [k + 1, 0];
+      else if (i < 0 && k > 0) [k, i] = [k - 1, spec.panels[k - 1]!.x.length - 1];
+      read(k, Math.min(spec.panels[k]!.x.length - 1, Math.max(0, i)));
+    });
+  }
+</script>

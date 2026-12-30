@@ -1,0 +1,65 @@
+# 3D model — used as the Rakk page hero. Guide: docs/3D-MODELS.md · part names: npm run model:parts -- rakk
+# From: scripts/step-to-glb.py _archive/cad-src/rakk.step _archive/cad-src/rakk.glb --up z --tol 0.4 --angle 0.6
+# then: npm run model:optimize -- _archive/cad-src/rakk.glb rakk --ratio 0.6 --error 0.001
+src: /models/rakk/model.glb
+poster: /models/rakk/poster.webp
+alt: CAD assembly of Rakk, a small aircraft with a canard at the nose, a straight wing at the back, one fin and a rear propeller
+sizeMB: 0.5
+forward: -x
+cameraOrbit: 215deg 60deg 72%
+hotspots:
+  - id: canard
+    part: Canard skin centre-1
+    from: top
+    label: Canard
+    detail: The front wing. It lifts too, and its back edge is the elevator.
+  - id: wing
+    part: Wing skin 2 L-1
+    from: top
+    label: Wing
+    partNo: Clark Y
+    detail: 1.37 m across. Each side comes off at the fuselage, with elevons along the back edge.
+  - id: battery
+    part: HW battery-1
+    from: top
+    label: Battery
+    partNo: 3S 21700, 5000 mAh
+    detail: As far forward as it fits, to balance the motor at the back.
+  - id: fc
+    part: HW Pixracer-1
+    from: top
+    label: Flight controller
+    partNo: Pixracer R15
+    detail: Near the middle of the fuselage. The electronics are simple boxes in the CAD for now.
+  - id: motor
+    part: HW motor-1
+    from: top
+    label: Motor and propeller
+    partNo: N2830 1000 KV, 11×10
+    detail: Pushes from behind, which leaves the nose free for the camera.
+  - id: grip
+    part: Grip ledge-1
+    from: bottom
+    label: Grip ledge
+    detail: What my hand pushes on when I throw it.
+  - id: skid
+    part: Skid L-1
+    from: left
+    label: Landing skids
+    detail: Keep the propeller off the ground when it lands.
+motions:
+  - id: explode
+    type: explode
+    label: Exploded view
+    mode: radial
+    distance: 0.7
+    fixed: ['Fuselage middle-1']
+    stagger: 0.2
+appearance:
+  defaultColor: '#b9c0c7'
+  parts:
+    - { match: ['Wing root*', 'Skid R*', 'Skid L*', 'Skid box*', 'Keel*', 'Motor mount*', 'Elevator joiner*', 'Canard saddle*', 'Spar*', 'Canard spar*'], color: '#d9822b', roughness: 0.6 }
+    - { match: ['Nose bumper*', 'Skid shoe*', 'Grip ledge*'], color: '#24272c', roughness: 0.8 }
+    - { match: 'HW *', color: '#3a6ea5', roughness: 0.6 }
+    - { match: ['HW propeller*'], color: '#4a4f57', roughness: 0.6 }
+    - { match: 'HW battery*', color: '#2f7fb5', roughness: 0.6 }

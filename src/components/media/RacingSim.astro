@@ -1,0 +1,235 @@
+---
+/**
+ * <RacingSim caption="…" />
+ *
+ * Remy's AE 8803 racing policy driving random and fixed gate courses in simulation. It plays
+ * back runs recorded in PyBullet by scripts/record-racing-runs.py; the policy isn't published.
+ * Nothing loads until the visitor presses the button, and it pauses off screen.
+ * Scene: src/lib/remy-sim/viewer.ts. `seed` picks the course shown first (1 to 200).
+ */
+import '../../styles/parts.css';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  caption?: string;
+  seed?: number;
+}
+const { caption, seed } = Astro.props;
+---
+
+<figure class="parts wide sim" data-sim data-seed={seed}>
+  <div class="parts__stage sim__stage crop-marks" data-stage role="group" aria-label="Simulated race: a small rover drives itself through five numbered gates">
+    <img class="sim__poster sim__poster--dark" src="/sims/remy/poster-dark.webp" alt="" loading="lazy" width="1240" height="697" />
+    <img class="sim__poster sim__poster--light" src="/sims/remy/poster-light.webp" alt="" loading="lazy" width="1240" height="697" />
+    <canvas class="sim__canvas" aria-hidden="true"></canvas>
+    <div class="sim__hud" data-hud hidden>
+      <p class="label" data-course></p>
+      <dl>
+        <div><dt class="label">Time</dt><dd><span data-time>0.00</span> s</dd></div>
+        <div><dt class="label">Speed</dt><dd><span data-speed>0.00</span> m/s</dd></div>
+        <div><dt class="label">Gates</dt><dd data-gate>0/5</dd></div>
+      </dl>
+    </div>
+    <p class="sim__result" data-result role="status"></p>
+    <button type="button" class="btn btn--primary sim__load" data-load><Icon name="play" size={14} /> Start a run</button>
+    <p class="sim__status label" data-status role="status" hidden></p>
+  </div>
+
+  <div class="sim__bar" data-bar hidden>
+    <div class="sim__group" role="group" aria-label="Run">
+      <button type="button" class="parts__btn sim__run" data-run disabled>Run</button>
+      <button type="button" class="parts__btn" data-restart disabled>Reset</button>
+    </div>
+    <div class="sim__group" role="group" aria-label="Course">
+      <button type="button" class="parts__btn" data-mode="random" aria-pressed="true" disabled>New random</button>
+      <button type="button" class="parts__btn" data-mode="fixed" aria-pressed="false" disabled>Fixed</button>
+    </div>
+    <div class="sim__group" role="group" aria-label="Camera">
+      {[['overview', 'Orbit'], ['top', 'Top'], ['chase', 'Chase']].map(([id, label], i) => (
+        <button type="button" class="parts__btn" data-view={id} aria-pressed={i === 0 ? 'true' : 'false'} disabled>{label}</button>
+      ))}
+    </div>
+    <div class="sim__group" role="group" aria-label="Playback speed">
+      {['0.25', '0.5', '1'].map((v) => (
+        <button type="button" class="parts__btn" data-pace={v} aria-pressed={v === '1' ? 'true' : 'false'} disabled>{v}×</button>
+      ))}
+    </div>
+  </div>
+
+  {
+    caption && (
+      <figcaption class="parts__caption">
+        <span class="label" />
+        <span>{caption}</span>
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .sim__stage {
+    aspect-ratio: 16 / 9;
+  }
+
+  @media (max-width: 640px) {
+    .sim__stage { aspect-ratio: 4 / 5; }
+  }
+
+  .sim__canvas,
+  .sim__poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .sim__canvas {
+    touch-action: pan-y;
+  }
+
+  .sim__poster {
+    object-fit: cover;
+    transition: opacity var(--dur-3) var(--ease);
+  }
+
+  :global(:root:not([data-theme='light'])) .sim__poster--light,
+  :global(:root[data-theme='light']) .sim__poster--dark {
+    display: none;
+  }
+
+  .sim[data-loaded] .sim__poster {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sim__load,
+  .sim__status {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+  }
+
+  .sim__status {
+    margin: 0;
+    padding: var(--s-2) var(--s-3);
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    border-radius: var(--radius);
+    text-align: center;
+  }
+
+  .sim__hud {
+    position: absolute;
+    inset: var(--s-3) var(--s-3) auto;
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-3);
+    pointer-events: none;
+  }
+
+  .sim__hud p {
+    margin: 0;
+  }
+
+  .sim__hud dl {
+    display: flex;
+    gap: var(--s-5);
+    margin: 0;
+  }
+
+  .sim__hud dd {
+    white-space: nowrap;
+    margin: 0;
+    min-width: 4.5ch;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .sim__result {
+    position: absolute;
+    left: 50%;
+    bottom: var(--s-4);
+    transform: translateX(-50%);
+    max-width: calc(100% - 2 * var(--s-4));
+    width: max-content;
+    margin: 0;
+    padding: var(--s-2) var(--s-3);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    font-size: var(--step--1);
+    color: var(--text);
+  }
+
+  .sim__result:empty {
+    display: none;
+  }
+
+  .sim__result[data-state='finish'] {
+    border-color: var(--ok);
+  }
+
+  .sim__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+    margin-top: var(--s-3);
+  }
+
+  .sim__group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+
+  .sim .parts__btn[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .sim .sim__run {
+    min-width: 6rem;
+    justify-content: center;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .sim .sim__run[aria-pressed='true'] {
+    color: var(--accent-ink);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sim]')) {
+    const load = root.querySelector<HTMLButtonElement>('[data-load]')!;
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    load.addEventListener('click', async () => {
+      load.hidden = true;
+      status.hidden = false;
+      status.textContent = 'Loading…';
+      try {
+        const { mountSim } = await import('../../lib/remy-sim/viewer');
+        await mountSim(root);
+        root.dataset.loaded = '';
+        status.hidden = true;
+        for (const s of ['[data-hud]', '[data-bar]']) root.querySelector<HTMLElement>(s)!.hidden = false;
+        root.querySelector<HTMLButtonElement>('[data-run]')!.focus({ preventScroll: true });
+      } catch (e) {
+        console.warn('[sim]', e);
+        const gl = document.createElement('canvas').getContext('webgl2');
+        status.textContent = gl ? 'The simulation could not load.' : 'The simulation needs WebGL, which this browser has turned off.';
+        load.hidden = !gl;
+        load.style.marginTop = '3rem';
+      }
+    });
+  }
+</script>

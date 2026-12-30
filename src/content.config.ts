@@ -65,10 +65,17 @@ const projects = defineCollection({
       makerGrant: z.boolean().default(false),
       /** Higher sorts first within listings (ties broken by date). */
       order: z.number().default(0),
+      /**
+       * Projects page: makes the tile bigger than its age alone would (0–3). Tiles are sized
+       * by how recent the project is; use this for an older project that mattered more.
+       */
+      importance: z.number().int().min(0).max(3).default(0),
       draft: z.boolean().default(false),
       /** File name in src/content/projects/<slug>/images/ (resolved in src/lib/content.ts). */
       cover: z.string(),
       coverAlt: z.string().min(8),
+      /** Set to false when the cover is too small to show full width; it still appears on cards. */
+      hero: z.boolean().default(true),
       /** Optional hero override: a looping video (public/ path) or a 3D model id. */
       heroVideo: z.string().optional(),
       model: reference('models').optional(),
@@ -129,8 +136,10 @@ const research = defineCollection({
   loader: file('src/data/research.yaml'),
   schema: z.object({
     title: z.string(),
+    /** 'ongoing' = lab work without a publication; give it an `end` once it's finished. */
     kind: z.enum(['paper', 'poster', 'talk', 'thesis', 'report', 'ongoing']),
     date: month,
+    end: monthOpt,
     venue: z.string().optional(),
     authors: list(z.string()),
     summary: z.string(),
@@ -300,8 +309,12 @@ const robots = defineCollection({
     /** Rotate the model so it stands upright (URDFs are usually Z-up). */
     up: z.enum(['+z', '+y']).default('+z'),
     cameraDistance: z.number().optional(),
+    /** Point the camera looks at, in the URDF's axes (meters). Default: the middle of the robot at zero. */
+    cameraTarget: z.tuple([z.number(), z.number(), z.number()]).optional(),
     /** Show a slider for every movable joint. */
     sliders: z.boolean().default(true),
+    /** Show a grid on the ground under the robot. */
+    floor: z.boolean().default(false),
     /** Named joint configurations, in radians (or meters for prismatic joints). */
     poses: list(z.object({ id: z.string(), label: z.string(), joints: z.record(z.string(), z.number()) })),
     /** The robot's forward axis in URDF coordinates (ROS convention: +x). Used by path motions. */
@@ -319,6 +332,8 @@ const pcbs = defineCollection({
   schema: z.object({
     name: z.string(),
     alt: z.string(),
+    /** Solder mask color for the top/bottom renders, e.g. 'rgba(66, 28, 104, 0.85)'. Re-import after changing. */
+    maskColor: z.string().optional(),
     /** 3D board (a model id) shown in the viewer's 3D tab. */
     model: reference('models').optional(),
   }),

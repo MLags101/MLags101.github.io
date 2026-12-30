@@ -1,0 +1,9 @@
+# 3D model — used by <ModelViewer id="remyfc-board" /> (or `model: remyfc-board` in projects.yaml).
+# Guide: docs/3D-MODELS.md · list part names: npm run model:parts -- remyfc-board
+src: /models/remyfc-board/model.glb
+poster: /models/remyfc-board/poster.webp
+alt: RemyFC board with its components and connectors in place
+sizeMB: 2.0
+forward: +x   # model axis the front faces: +x | -x | +z | -z
+cameraOrbit: 35deg 70deg auto
+hotspots: []

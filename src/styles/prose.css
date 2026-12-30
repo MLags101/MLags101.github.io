@@ -58,7 +58,7 @@
   padding-left: 1.2em;
 }
 
-.prose li + li {
+.prose li + li:where(:not([class], ul[class] > *, ol[class] > *)) {
   margin-top: var(--s-2);
 }
 
@@ -74,6 +74,20 @@
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
+}
+
+.prose pre {
+  padding: var(--s-4);
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface) !important; /* over Shiki's inline color */
+}
+
+.prose pre code {
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .prose blockquote {
@@ -119,7 +133,8 @@
   white-space: nowrap;
 }
 
-.prose td:nth-child(2) {
+/* Text columns wrap; the first column and right-aligned numbers stay on one line. */
+.prose td:not(:first-child, [align='right']) {
   white-space: normal;
   min-width: 14ch;
 }
@@ -130,6 +145,10 @@
   text-transform: uppercase;
   color: var(--text-3);
   border-bottom-color: var(--line-strong);
+}
+
+.prose th:not(:first-child, [align='right']) {
+  white-space: normal;
 }
 
 .prose td[align='right'],

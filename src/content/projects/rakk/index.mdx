@@ -1,0 +1,68 @@
+## Overview
+
+Rakk is a small hand-launched airplane that I'm designing to be fully 3D printed. It has a canard in front, the wing at the back and a pusher propeller, which leaves the nose open for a camera.
+
+The goal is at least 30 minutes of flight at 12 m/s with live video, in something I can throw by hand and take apart to carry. The design is on its sixth revision and the print files are ready. Next I'll print and break a few test pieces, then build it.
+
+<Figure src="rakk-inside.jpg" alt="CAD of Rakk with some of its skins see-through, showing the orange wing spar, ribs, fuselage frames and electronics" caption="Inside the current design. Orange parts carry most of the load." />
+
+## Development
+
+I set the size and balance in Python and OpenVSP before starting the CAD. The span went from 1.10 m up to 1.70 m, then back down to 1.37 m.
+
+<Gallery
+  columns={2}
+  aspect="14/9"
+  items={[
+    { src: 'rev-b.png', alt: 'OpenVSP views of revision B with a short fuselage and rectangular fin', caption: 'Rev B, 1.10 m span.' },
+    { src: 'rev-c.png', alt: 'OpenVSP views of revision C with a longer wing', caption: 'Rev C, 1.70 m span.' },
+    { src: 'rev-e.png', alt: 'OpenVSP views of revision E with a swept wing', caption: 'Rev E, 1.37 m span with 12° of sweep.' },
+    { src: 'rev-f.png', alt: 'OpenVSP views of revision F with a nearly straight wing and landing skids', caption: 'Rev F, the current one, with a nearly straight wing and landing skids.' },
+  ]}
+/>
+
+## CFD in GustSim
+
+GustSim is my own CFD tool. It sets up, runs and reads back OpenFOAM simulations on my PC. For Rakk I ran the full airframe at 12 m/s at four angles of attack, with about 2.2 million cells each and no propeller.
+
+<Figure src="cfd-streamlines.jpg" alt="Streamlines flowing over Rakk, turning red where the air speeds up over the canard and wing and green in the slower air behind them" caption="Streamlines at 6°. The air speeds up from 12 to about 16 m/s over the canard and wing." size="wide" />
+
+<Figure src="cfd-streamlines-side.jpg" alt="Side view of streamlines over Rakk, with slower blue and green air trailing from the canard past the fin and a line curling around the wingtip" caption="The same flow from the side, with the slower air trailing behind the canard." size="wide" />
+
+<Figure src="cfd-pressure.jpg" alt="Rakk colored by surface pressure, with blue suction over the tops of the canard and wing and red at the nose" caption="Pressure on the surface at 6°. Blue is suction, which is where most of the lift comes from." size="wide" />
+
+| Angle of attack | Lift coefficient | Drag coefficient | Lift-to-drag |
+| --- | --- | --- | --- |
+| 0° | 0.216 | 0.0418 | 5.2 |
+| 3° | 0.399 | 0.0511 | 7.8 |
+| 6° | 0.589 | 0.0709 | 8.3 |
+| 9° | 0.756 | 0.0998 | 7.6 |
+
+<Chart id="rakk/drag-polar" caption="GustSim against my earlier OpenVSP estimate for the same shape." />
+
+GustSim gives more drag than OpenVSP did. At cruise that takes the lift-to-drag ratio from about 10 down to 8, but the estimated flight time still comes out above 30 minutes.
+
+<Chart id="rakk/pitching-moment" caption="Negative pushes the nose down. The downward slope means it's stable, and it balances near 3°." />
+
+<Figure src="cfd-wake.jpg" alt="Rakk seen from behind with orange and purple spots of swirling air behind the canard tips, wing tips and body" caption="Swirling air behind the canard and behind the wing at 6°. The canard's tip vortices pass over the wing." size="wide" />
+
+<Figure src="cfd-slice.jpg" alt="Side slice of air speed around the canard and wing, with fast air over both and a slow wake trailing from the canard above the wing" caption="Air speed in a slice through the canard and wing at 6°. The canard's wake passes above the wing." size="wide" />
+
+<Chart id="rakk/section-pressure" caption="Pressure along the same slice." />
+
+These numbers are still preliminary. Lift and drag settled and barely changed on a coarser mesh, but the mesh near the surface needs work, and nothing has been compared with a real flight yet.
+
+## FEA
+
+I checked the main printed parts for a 5 g pull-up, a hard landing, and the throw, with an extra 1.5× on the load. The wing spar reaches about 18 MPa, and I'm allowing 27 MPa for printed ASA. Landing is tighter: the wing roots just hold at a 1 m/s sink rate, and a sideways landing is slightly over, so those are the parts to watch.
+
+<Figure src="fea-joint.png" alt="Stress plot of the wing spar joint, an I-beam sliding into a box, green and yellow along the flanges" caption="The removable wing joint at 5 g. Blue is 0, red is 20 MPa." />
+
+<Gallery
+  columns={2}
+  aspect="6/5"
+  items={[
+    { src: 'fea-canard.png', alt: 'Stress plot of the canard bending upward, highest along the spar at the center', caption: 'Canard at 5 g. Blue is 0, red is 15 MPa.' },
+    { src: 'fea-motor.png', alt: 'Stress plot of the motor mount, highest around the four motor screw slots', caption: 'Motor mount with 30 N sideways at the propeller. Blue is 0, red is 12 MPa.' },
+  ]}
+/>

@@ -1,0 +1,5 @@
+# PCB — used by <PcbViewer id="salamander" />. Re-import: npm run pcb:import -- <folder> salamander
+name: Salamander flight controller
+alt: Salamander flight controller PCB, 48 by 52 mm, four copper layers
+model: salamander-board   # 3D board from the STEP file (shown in the "3D" tab)
+maskColor: 'rgba(66, 28, 104, 0.85)'   # purple solder mask, like the real board (re-import after changing)

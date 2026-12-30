@@ -89,7 +89,7 @@ const linkIcon = (kind: string) => (kind === 'github' ? 'github' : 'arrow-up-rig
       </dl>
     </header>
 
-    <div class="project__hero container">
+    {data.hero && <div class="project__hero container">
       {
         data.model ? (
           <ModelViewer id={data.model.id} hero />
@@ -118,7 +118,7 @@ const linkIcon = (kind: string) => (kind === 'github' ? 'github' : 'arrow-up-rig
           </div>
         )
       }
-    </div>
+    </div>}
 
     <div class="project__body container">
       <div class="prose">

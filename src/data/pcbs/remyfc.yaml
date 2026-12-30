@@ -1,0 +1,4 @@
+# PCB — used by <PcbViewer id="remyfc" />. Re-import: npm run pcb:import -- <folder> remyfc
+name: RemyFC
+alt: RemyFC rover control PCB, 115 by 70 mm, four copper layers
+model: remyfc-board   # 3D board from the STEP file (shown in the "3D" tab)

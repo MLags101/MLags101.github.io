@@ -1,0 +1,67 @@
+# 3D model — used by <ModelViewer id="salamander" /> and as the Salamander page hero.
+# Guide: docs/3D-MODELS.md · list part names: npm run model:parts -- salamander
+# From: npm run step:import -- _archive/cad-src/salamander-guards-4.STEP salamander --up y
+src: /models/salamander/model.glb
+poster: /models/salamander/poster.webp
+alt: Salamander quadcopter CAD assembly, a one-piece printed frame with a guard around each prop, the flight controller on top and the battery underneath
+sizeMB: 0.4
+forward: +z
+cameraOrbit: 35deg 62deg 95%
+hotspots:
+  - id: fc
+    part: PCB-1
+    from: top
+    label: Flight controller
+    partNo: Salamander FC
+    detail: Custom four-layer board with an STM32WB5MMG and an ASM330LHHXG1 IMU. It runs the control laws and sends the motor commands.
+  - id: frame
+    part: Frame-1
+    from: left
+    label: Frame
+    detail: One 3D-printed part holds the board, the ESCs and the battery. The motors sit 100 mm from the center.
+  - id: motor
+    part: Motor-1
+    from: top
+    label: Motors
+    partNo: 1104 · 4300 KV
+    detail: Four small brushless motors turning 4-inch props, which aren't in the CAD.
+  - id: guard
+    part: Outer_Protection-1
+    from: top
+    label: Prop guards
+    detail: Separate printed rings, one around each prop.
+  - id: esc
+    part: ESC-2
+    from: top
+    label: ESCs
+    detail: One speed controller on the underside of each arm.
+  - id: battery
+    part: Battery-1
+    from: front
+    label: Battery
+    partNo: 21700 · 5000 mAh
+    detail: A single lithium-ion cell in a holder under the frame.
+motions:
+  - id: explode
+    type: explode
+    label: Exploded view
+    mode: axis
+    axis: +y
+    distance: 1.6
+    fixed: ['Frame-1']
+    parts:
+      - { match: 'PCB-1', direction: +y, distance: 0.2 }
+      - { match: 'Outer_Protection-*', direction: +y, distance: 0.09 }
+      - { match: 'Motor-*', direction: +y, distance: 0.2 }
+      - { match: 'ESC-*', direction: -y, distance: 0.1 }
+      - { match: 'Battery-1', direction: -y, distance: 0.18 }
+    stagger: 0.2
+appearance:
+  defaultColor: '#8b9099'
+  parts:
+    - { match: 'Frame-1', color: '#7d828a', roughness: 0.75 }
+    - { match: 'Outer_Protection-*', color: '#7d828a', roughness: 0.75 }
+    - { match: 'PCB-1', color: '#4a2478', roughness: 0.45 }
+    - { match: 'Battery-1', color: '#1f2226', roughness: 0.6 }
+    - { match: 'Motor-*', color: '#b9bdc3', roughness: 0.35, metalness: 0.7 }
+    - { match: 'ESC-*', color: '#1f6b45', roughness: 0.5 }

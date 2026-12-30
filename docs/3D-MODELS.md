@@ -45,6 +45,26 @@ The optimizer simplifies, quantizes and meshopt-compresses the mesh, converts te
 - `public/models/<id>/parts.json`, which records where every named part's surfaces are.
 - `src/data/models/<id>.yaml`, the first time only. Later runs update only `sizeMB`.
 
+### From a STEP file
+
+If you have a STEP assembly instead of a GLB, this replaces steps 2 and 3:
+
+```bash
+npm run step:import -- path/to/assembly.STEP salamander --up y
+```
+
+- Part names and CAD colors are kept.
+- `--up` is the CAD axis that points up: `z` (default), `y` or `-z`. Use it if the model lies on its side.
+- `--deflection 0.004` gives a coarser, smaller mesh. The default is 0.002.
+- `--ratio` and `--error` are passed to the optimizer.
+
+**Large assemblies.** `step:import` stops with "No triangles came out" when a STEP file is too big for it (Kermit Lite's was 60 MB). Convert it with `scripts/step-to-glb.py`, which needs [uv](https://docs.astral.sh/uv/), then optimize the result:
+
+```bash
+uv run --with "cadquery-ocp-novtk<8" --with numpy scripts/step-to-glb.py big.STEP _archive/cad-src/kermit-lite.glb --up y --tol 0.4
+npm run model:optimize -- _archive/cad-src/kermit-lite.glb kermit-lite --ratio 0.35 --error 0.002
+```
+
 ### 4. Edit `src/data/models/<id>.yaml`
 
 ```yaml
@@ -220,6 +240,9 @@ urdf: /robots/dum-i/dum-i.urdf
 alt: DUM-I robot arm
 up: +z                               # URDFs are usually Z-up; +y if yours isn't
 sliders: true                        # a slider for every movable joint (uses URDF limits)
+floor: false                         # true shows a grid on the ground under the robot
+cameraDistance: 2.4                  # optional: how far back the camera starts, in meters
+cameraTarget: [0.5, 0, 0.42]         # optional: the point it looks at, in the URDF's axes
 poses:                               # radians (meters for prismatic joints)
   - { id: home, label: Home,  joints: { base_yaw: 0, shoulder: 0, elbow: 0 } }
   - { id: scan, label: Scan,  joints: { base_yaw: 0.8, shoulder: 0.6, elbow: 1.1 } }
@@ -285,6 +308,7 @@ This writes:
 name: Typhoon gimbal controller
 alt: Typhoon gimbal controller PCB, 45 × 30 mm, four copper layers
 model: typhoon-board      # the 3D tab; remove to hide it
+maskColor: 'rgba(66, 28, 104, 0.85)'   # optional: solder mask color; re-import after changing
 ```
 
 The import prints the layers it found. If one is missing, check that its file has a standard extension or X2 attributes.

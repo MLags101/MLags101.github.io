@@ -1,0 +1,37 @@
+# Robot — used by <RobotViewer id="dumis-v2" />. Guide: docs/3D-MODELS.md
+# The project's URDF is a xacro; _archive/cad-src/dumis-v2-urdf/make_urdf.py writes the plain one (links, joints, meshes only).
+# Then: npm run robot:import -- _archive/cad-src/dumis-v2-urdf dumis-v2 --ratio 0.4
+urdf: /robots/dumis-v2/dumis-v2.urdf
+alt: DUM-I(S) V2, a six-axis robot arm on a square base, with aluminum extrusion links and a hand with two pairs of jaws
+up: +z
+floor: true
+cameraTarget: [0.5, 0, 0.42]
+cameraDistance: 2.4
+# Radians, and meters for the jaws. At zero the arm points straight ahead.
+poses:
+  - { id: parked, label: Parked, joints: { base_yaw: 0, shoulder: -1.5708, elbow: 2.5307, forearm_roll: 0, wrist_pitch: 0.6109, flange_roll: 0, jaw_spread: 0, upper_jaws: 0, finger_extend: 0, lower_jaws: 0 } }
+  - { id: forward, label: 3 ft forward, joints: { base_yaw: 0, shoulder: -0.8368, elbow: 1.632, forearm_roll: 0, wrist_pitch: -0.7952, flange_roll: 0, jaw_spread: 0.012, upper_jaws: 0.02, finger_extend: 0, lower_jaws: 0.02 } }
+  - { id: pick, label: Pick, joints: { base_yaw: 0.6, shoulder: -0.62, elbow: 0.95, forearm_roll: 0, wrist_pitch: 1.2408, flange_roll: 0, jaw_spread: 0.02, upper_jaws: 0.026, finger_extend: 0, lower_jaws: 0.026 } }
+  - { id: lift, label: Lift, joints: { base_yaw: -0.35, shoulder: -1.0, elbow: 1.05, forearm_roll: 0.8, wrist_pitch: 0.5, flange_roll: 0.8, jaw_spread: 0.004, upper_jaws: 0.004, finger_extend: 0.02, lower_jaws: 0.004 } }
+  - { id: straight, label: Full reach, joints: { base_yaw: 0, shoulder: 0, elbow: 0, forearm_roll: 0, wrist_pitch: 0, flange_roll: 0, jaw_spread: 0, upper_jaws: 0, finger_extend: 0, lower_jaws: 0 } }
+motions:
+  - { id: demo, type: sequence, label: Demo, poses: [parked, forward, pick, lift, parked], seconds: 1.8, hold: 0.5, loop: true, autoplay: true }
+# Colors per link, baked in by `npm run robot:import`.
+appearance:
+  default: '#aab0b8'
+  links:
+    base_link: '#3a3f47'
+    turret_link: '#aab0b8'
+    upper_arm_link: '#aab0b8'
+    forearm_link: '#aab0b8'
+    wrist_link: '#2b2f35'
+    tool_link: '#aab0b8'
+    flange_link: '#7d848d'
+    hand_link: '#e9b928'
+    hand_upper_row: '#2b2f35'
+    hand_lower_row: '#2b2f35'
+    hand_upper_jaw1: '#c9ced4'
+    hand_upper_jaw2: '#c9ced4'
+    hand_lower_jaw1: '#c9ced4'
+    hand_lower_jaw2: '#c9ced4'
+    hand_finger_e: '#e9b928'

@@ -5,7 +5,7 @@ import Gantt from '../../components/data/Gantt.astro';
 import Icon from '../../components/ui/Icon.astro';
 import { site } from '../../site.config';
 import { getExperience, getProjects, getProjectsFor, resolveSkills, EXPERIENCE_LABELS } from '../../lib/content';
-import { range, duration, mono } from '../../lib/dates';
+import { range, duration, mono, monthYear, isCurrent, isUpcoming } from '../../lib/dates';
 
 const experience = await getExperience();
 const projects = await getProjects();
@@ -48,14 +48,16 @@ const gtLogo = (await import('../../assets/logos/georgia-tech.png')).default;
           <li class="tl__item" id={e.id} data-type={filterType(e.data.type)} data-reveal>
             <div class="tl__when">
               <p class="mono tl__dates">{range(e.data.start, e.data.end)}</p>
-              <p class="label">{duration(e.data.start, e.data.end)}</p>
+              <p class:list={['label', isUpcoming(e.data) && 'label--accent']}>
+                {isUpcoming(e.data) ? `Incoming · starts ${monthYear(e.data.start)}` : duration(e.data.start, e.data.end)}
+              </p>
               <p class="label tl__loc">
                 <Icon name="pin" size={11} /> {e.data.location}
               </p>
             </div>
 
             <div class="tl__rail" aria-hidden="true">
-              <span class:list={['tl__node', !e.data.end && 'is-now']} />
+              <span class:list={['tl__node', isCurrent(e.data) && 'is-now', isUpcoming(e.data) && 'is-next']} />
             </div>
 
             <article class="tl__card">
@@ -266,6 +268,11 @@ const gtLogo = (await import('../../assets/logos/georgia-tech.png')).default;
     box-shadow: 0 0 0 5px var(--accent-soft);
   }
 
+  .tl__node.is-next {
+    border-style: dashed;
+    border-color: var(--accent);
+  }
+
   .tl__card {
     margin-block: var(--s-4);
     padding: var(--s-6);
@@ -389,30 +396,6 @@ const gtLogo = (await import('../../assets/logos/georgia-tech.png')).default;
     margin-top: var(--s-4);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-  }
-
-  .tl__highlights {
-    margin-top: var(--s-4);
-    padding-left: 1.1em;
-    color: var(--text);
-    font-size: var(--step--1);
-    max-width: 75ch;
-  }
-
-  .tl__highlights li + li {
-    margin-top: var(--s-2);
-  }
-
-  .tl__highlights li::marker {
-    color: var(--accent);
-  }
-
-  .tl__body:empty {
-    display: none;
-  }
-
-  .tl__body:not(:empty) {
-    margin-top: var(--s-4);
   }
 
   .tl__skills {

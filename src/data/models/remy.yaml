@@ -1,0 +1,63 @@
+# 3D model — used by <ModelViewer id="remy" /> and as the Remy page hero.
+# Guide: docs/3D-MODELS.md · list part names: npm run model:parts -- remy
+# From: npm run step:import -- _archive/cad-src/Remy_assem.STEP remy --up y
+src: /models/remy/model.glb
+poster: /models/remy/poster.webp
+alt: Remy CAD assembly, a small two-wheeled rover with a circuit board and stereo camera at the front and a lidar on top
+sizeMB: 1.6
+forward: +z
+cameraOrbit: 35deg 68deg 95%
+hotspots:
+  - id: lidar
+    part: LD19_v2-1
+    from: top
+    label: 360° lidar
+    partNo: LDROBOT LD19
+    detail: The 2D scan used for mapping and for matching the rover's position to a saved map.
+  - id: camera
+    part: ZEDM-1
+    from: front
+    label: Stereo camera
+    partNo: ZED Mini
+    detail: Color and depth images. Depth is used to spot obstacles that the lidar plane passes over.
+  - id: jetson
+    part: Jetson_plate-1
+    from: left
+    label: Computer plate
+    partNo: Jetson Orin Nano Super
+    detail: The Jetson mounts here. It runs ROS 2, mapping, planning and the racing policy.
+  - id: board
+    part: PCB-1
+    from: front
+    label: RemyFC board
+    partNo: STM32H523
+    detail: Custom board that drives the motors, reads the encoders and IMU, and monitors the battery.
+  - id: wheel
+    part: tire-1
+    from: left
+    label: Drive wheels
+    partNo: JGB37-520 · 30:1
+    detail: Two geared 12 V motors with encoders. The rover steers by driving the wheels at different speeds.
+  - id: caster
+    part: roller-1
+    from: back
+    label: Rear roller
+    detail: Unpowered roller that supports the back of the rover.
+motions:
+  - id: explode
+    type: explode
+    label: Exploded view
+    mode: radial
+    distance: 0.9
+    fixed: ['base_plate-1']
+    stagger: 0.2
+appearance:
+  defaultColor: '#24272c'
+  parts:
+    - { match: ['base_plate-1', 'Jetson_plate-1', 'LIDAR_plate-1', 'battery_holder-1', 'wheel_attachment-1', 'ZED-MINI-MOUNT-1'], color: '#2b2f35', roughness: 0.6 }
+    - { match: 'PCB-1', color: '#1c5b42', roughness: 0.5 }
+    - { match: ['LD19_v2-1', 'ZEDM-1'], color: '#15171a', roughness: 0.3 }
+    - { match: 'tire-*', color: '#191b1e', roughness: 0.9 }
+    - { match: ['JGB37-520-1', 'JGB37-520-2', '*bracket*'], color: '#a4a8ae', roughness: 0.4, metalness: 0.6 }
+    - { match: '*brass coupling*', color: '#b9975b', roughness: 0.4, metalness: 0.7 }
+    - { match: 'roller-1', color: '#8b9099', roughness: 0.5 }

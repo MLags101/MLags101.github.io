@@ -1,0 +1,9 @@
+# 3D model — used by <ModelViewer id="salamander-board" /> (or `model: salamander-board` in projects.yaml).
+# Guide: docs/3D-MODELS.md · list part names: npm run model:parts -- salamander-board
+src: /models/salamander-board/model.glb
+poster: /models/salamander-board/poster.webp
+alt: Salamander flight controller board with its components in place
+sizeMB: 0.8
+forward: +z   # model axis the front faces: +x | -x | +z | -z
+cameraOrbit: 35deg 70deg auto
+hotspots: []

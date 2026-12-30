@@ -1,0 +1,453 @@
+---
+/**
+ * <BagReplay id="remy-nav-run" caption="…" />
+ *
+ * Plays back a recorded navigation run: the lidar map, live scan points, Nav2's plan, the
+ * driven path and speed. Data: public/replays/<id>.json from scripts/import-bag.py, fetched when
+ * the viewer comes near the screen. Drag the timeline (or use the arrow keys on it) to scrub.
+ */
+import '../../styles/parts.css';
+import fs from 'node:fs';
+import path from 'node:path';
+
+interface Props {
+  id: string;
+  caption?: string;
+}
+const { id, caption } = Astro.props;
+const file = path.join(process.cwd(), 'public/replays', `${id}.json`);
+if (!fs.existsSync(file)) throw new Error(`<BagReplay id="${id}">: no public/replays/${id}.json (scripts/import-bag.py)`);
+const { stats, duration, begin, map, goals } = JSON.parse(fs.readFileSync(file, 'utf8'));
+const at = (t: number) => `${(((t - begin) / (duration - begin)) * 100).toFixed(2)}%`;
+const facts = [
+  ['Legs', `${stats.legs} of ${stats.legs}`],
+  ['Distance', `${stats.distance.toFixed(1)} m`],
+  ['Time', `${Math.round(stats.seconds)} s`],
+  ['Top speed', `${stats.peak.toFixed(2)} m/s`],
+];
+---
+
+<figure class="parts wide replay" data-replay={`/replays/${id}.json`}>
+  <div class="parts__stage replay__stage crop-marks" style={`--aspect:${map.w}/${map.h}`}>
+    <canvas data-canvas role="img" aria-label={`Lidar map of the space with the rover's recorded path: ${stats.legs} legs, ${stats.distance} meters in ${Math.round(stats.seconds)} seconds`}></canvas>
+    <p class="replay__status label" data-status hidden></p>
+  </div>
+  <div class="replay__bar">
+    <button type="button" class="parts__btn replay__play" data-play disabled>Play</button>
+    <div class="replay__time">
+      <canvas data-trace aria-hidden="true"></canvas>
+      <input type="range" data-seek min={begin} max={duration} step="0.1" value={begin} aria-label="Position in the recording" disabled />
+      <div class="replay__legs" aria-hidden="true">
+        {goals.map((g: { reached: number }, i: number) => <span style={`left:${at(g.reached)}`}>{i + 1}</span>)}
+      </div>
+    </div>
+    <div class="replay__rate" role="group" aria-label="Playback speed">
+      {['1', '4', '8'].map((v) => <button type="button" class="parts__btn" data-rate={v} aria-pressed={v === '4' ? 'true' : 'false'} disabled>{v}×</button>)}
+    </div>
+  </div>
+  <p class="replay__now"><span data-clock>0.0 s</span> · <span data-speed>0.00 m/s</span> · <span data-leg>Leg 1 of {stats.legs}</span></p>
+  <ul class="replay__legend">
+    <li><i class="wall" /> Mapped wall or object</li>
+    <li><i class="scan" /> Lidar right now</li>
+    <li><i class="plan" /> Planned path</li>
+    <li><i class="path" /> Driven path</li>
+  </ul>
+  <dl class="replay__facts">
+    {facts.map(([k, v]) => <div><dt class="label">{k}</dt><dd>{v}</dd></div>)}
+  </dl>
+  {
+    caption && (
+      <figcaption class="parts__caption">
+        <span class="label" />
+        <span>{caption}</span>
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .replay {
+    --scan: #338ced;
+    --plan: #d28e05;
+  }
+
+  :global(:root[data-theme='light']) .replay {
+    --scan: #257de0;
+    --plan: #9a6a00;
+  }
+
+  .replay__stage {
+    aspect-ratio: var(--aspect);
+    max-height: min(78vh, 720px);
+    width: 100%;
+  }
+
+  .replay__stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .replay__status {
+    position: absolute;
+    inset: auto 0 var(--s-4);
+    text-align: center;
+  }
+
+  .replay__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    margin-top: var(--s-3);
+  }
+
+  .replay .replay__play {
+    min-width: 5.5rem;
+    justify-content: center;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .replay__rate {
+    display: flex;
+    gap: var(--s-1);
+  }
+
+  .replay .parts__btn[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .replay__time {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 3.4rem;
+  }
+
+  .replay__time canvas {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 2.2rem;
+  }
+
+  .replay__time input {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 2.2rem;
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  .replay__time input::-webkit-slider-thumb {
+    appearance: none;
+    width: 3px;
+    height: 2.2rem;
+    background: var(--text);
+    border-radius: 1px;
+  }
+
+  .replay__time input::-moz-range-thumb {
+    width: 3px;
+    height: 2.2rem;
+    border: 0;
+    background: var(--text);
+    border-radius: 1px;
+  }
+
+  .replay__legs span {
+    position: absolute;
+    bottom: 0;
+    transform: translateX(-50%);
+    font: 600 var(--step--2) / 1 var(--font-mono);
+    color: var(--text-3);
+  }
+
+  .replay__legs span:last-child {
+    transform: translateX(-100%);
+  }
+
+  .replay__now {
+    margin: var(--s-2) 0 0;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-2);
+  }
+
+  .replay__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-4);
+    margin: var(--s-3) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+
+  .replay__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+  }
+
+  .replay__legend i {
+    width: 14px;
+    height: 3px;
+    background: var(--text-3);
+  }
+
+  .replay__legend .scan { width: 6px; height: 6px; border-radius: 50%; background: var(--scan); }
+  .replay__legend .plan { height: 0; background: none; border-top: 2px dashed var(--plan); }
+  .replay__legend .path { background: var(--accent); }
+
+  .replay__facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-4);
+    margin: var(--s-4) 0 0;
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--line);
+  }
+
+  .replay__facts dd {
+    margin: 0;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 640px) {
+    .replay__bar { flex-wrap: wrap; }
+    .replay__time { order: 3; flex-basis: 100%; }
+    .replay__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  [hidden] { display: none; }
+</style>
+
+<script>
+  type Replay = {
+    begin: number;
+    duration: number;
+    step: number;
+    map: { w: number; h: number; res: number; x: number; y: number; cells: string };
+    track: [number, number, number][];
+    speed: number[];
+    scan: { times: number[]; beams: number; angle: number; step: number; offset: number[]; data: string };
+    plans: { t: number; path: [number, number][] }[];
+    goals: { x: number; y: number; reached: number }[];
+  };
+  const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  /** Index of the last entry at or before t. */
+  const latest = (times: ArrayLike<number>, t: number) => {
+    let lo = 0, hi = times.length - 1, out = -1;
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1;
+      if (times[m]! <= t) (out = m), (lo = m + 1);
+      else hi = m - 1;
+    }
+    return out;
+  };
+
+  async function mount(root: HTMLElement) {
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const res = await fetch(root.dataset.replay!);
+    if (!res.ok) throw new Error(String(res.status));
+    const d = (await res.json()) as Replay;
+    const canvas = $<HTMLCanvasElement>('[data-canvas]'), trace = $<HTMLCanvasElement>('[data-trace]');
+    const seek = $<HTMLInputElement>('[data-seek]'), play = $<HTMLButtonElement>('[data-play]');
+    const g = canvas.getContext('2d')!, h = trace.getContext('2d')!;
+    const { map, scan } = d;
+    const cells = bytes(map.cells), ranges = bytes(scan.data);
+    const planTimes = d.plans.map((p) => p.t);
+    let t = d.begin, playing = false, rate = 4, raf = 0, before = 0, visible = true;
+    let ink: Record<string, string> = {};
+    const bitmap = Object.assign(document.createElement('canvas'), { width: map.w, height: map.h });
+
+    const paintMap = () => {
+      const css = getComputedStyle(root);
+      ink = Object.fromEntries(['--surface-2', '--text-2', '--text', '--text-3', '--accent', '--scan', '--plan', '--bg', '--line-strong'].map((k) => [k, css.getPropertyValue(k).trim()]));
+      const b = bitmap.getContext('2d')!;
+      b.clearRect(0, 0, map.w, map.h);
+      // Image rows run down, map rows run up.
+      for (const [kind, color] of [[1, ink['--surface-2']!], [2, ink['--text-2']!]] as const) {
+        b.fillStyle = color;
+        cells.forEach((c, i) => c === kind && b.fillRect(i % map.w, map.h - 1 - Math.floor(i / map.w), 1, 1));
+      }
+    };
+
+    function draw() {
+      const W = canvas.width, H = canvas.height, k = Math.min(W / map.w, H / map.h);
+      const ox = (W - map.w * k) / 2, oy = (H - map.h * k) / 2, s = k / map.res;
+      const X = (x: number) => ox + (x - map.x) * s, Y = (y: number) => oy + map.h * k - (y - map.y) * s;
+      const px = W / canvas.clientWidth;
+      g.clearRect(0, 0, W, H);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(bitmap, ox, oy, map.w * k, map.h * k);
+
+      const f = Math.min(d.track.length - 1, Math.max(0, (t - d.begin) / d.step)), i = Math.floor(f), j = Math.min(d.track.length - 1, i + 1);
+      const [x, y, yaw] = d.track[i]!.map((v, n) => v + (d.track[j]![n]! - v) * (f - i)) as [number, number, number];
+
+      const line = (pts: [number, number][] | [number, number, number][], n = pts.length) => {
+        g.beginPath();
+        for (let q = 0; q < n; q++) g.lineTo(X(pts[q]![0]), Y(pts[q]![1]));
+        g.stroke();
+      };
+      g.lineJoin = g.lineCap = 'round';
+      const leg = d.goals.findIndex((q) => q.reached > t);
+      const p = latest(planTimes, t);
+      if (p >= 0 && leg >= 0) {
+        g.strokeStyle = ink['--plan']!;
+        g.lineWidth = 2 * px;
+        g.setLineDash([6 * px, 5 * px]);
+        line(d.plans[p]!.path);
+        g.setLineDash([]);
+      }
+      g.strokeStyle = ink['--accent']!;
+      g.lineWidth = 3 * px;
+      line(d.track, i + 1);
+
+      const n = latest(scan.times, t);
+      if (n >= 0) {
+        g.fillStyle = ink['--scan']!;
+        const c = Math.cos(yaw), si = Math.sin(yaw), r = 1.7 * px;
+        const lx = x + c * scan.offset[0]! - si * scan.offset[1]!, ly = y + si * scan.offset[0]! + c * scan.offset[1]!;
+        for (let q = 0; q < scan.beams; q++) {
+          const dist = ranges[n * scan.beams + q]! * 0.02;
+          if (!dist) continue;
+          const a = yaw + scan.offset[2]! + scan.angle + q * scan.step;
+          g.fillRect(X(lx + dist * Math.cos(a)) - r, Y(ly + dist * Math.sin(a)) - r, 2 * r, 2 * r);
+        }
+      }
+
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = `600 ${11 * px}px ui-monospace, monospace`;
+      d.goals.forEach((q, m) => {
+        const done = q.reached <= t;
+        g.beginPath();
+        g.arc(X(q.x), Y(q.y), 9 * px, 0, 7);
+        g.fillStyle = done ? ink['--accent']! : ink['--bg']!;
+        g.fill();
+        g.strokeStyle = m === leg || done ? ink['--accent']! : ink['--text-3']!;
+        g.lineWidth = 1.5 * px;
+        g.stroke();
+        g.fillStyle = done ? ink['--bg']! : ink['--text']!;
+        g.fillText(String(m + 1), X(q.x), Y(q.y) + 0.5 * px);
+      });
+
+      // The rover, to scale: 22 cm long, 21 cm wide, with a nose mark.
+      g.save();
+      g.translate(X(x), Y(y));
+      g.rotate(-yaw);
+      g.fillStyle = ink['--text']!;
+      g.strokeStyle = ink['--bg']!;
+      g.lineWidth = 1.5 * px;
+      g.beginPath();
+      g.moveTo(-0.15 * s, -0.09 * s);
+      g.lineTo(0.03 * s, -0.09 * s);
+      g.lineTo(0.09 * s, 0);
+      g.lineTo(0.03 * s, 0.09 * s);
+      g.lineTo(-0.15 * s, 0.09 * s);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+
+      // Speed under the timeline, filled up to now.
+      const top = Math.max(...d.speed), w = trace.width, hh = trace.height;
+      h.clearRect(0, 0, w, hh);
+      const area = () => {
+        h.beginPath();
+        h.moveTo(0, hh);
+        d.speed.forEach((v, q) => h.lineTo((q / (d.speed.length - 1)) * w, hh - (Math.max(0, v) / top) * hh * 0.92));
+        h.lineTo(w, hh);
+        h.fill();
+      };
+      h.fillStyle = ink['--line-strong']!;
+      area();
+      h.save();
+      h.beginPath();
+      h.rect(0, 0, ((t - d.begin) / (d.duration - d.begin)) * w, hh);
+      h.clip();
+      h.fillStyle = ink['--accent']!;
+      area();
+      h.restore();
+
+      seek.value = String(t);
+      seek.setAttribute('aria-valuetext', `${Math.max(0, t).toFixed(0)} seconds`);
+      $('[data-clock]').textContent = `${Math.max(0, t).toFixed(1)} s`;
+      $('[data-speed]').textContent = `${Math.max(0, d.speed[i]!).toFixed(2)} m/s`;
+      $('[data-leg]').textContent = leg < 0 ? 'Route complete' : `Leg ${leg + 1} of ${d.goals.length}`;
+    }
+
+    const setPlaying = (on: boolean) => {
+      if (on && t >= d.duration - 0.05) t = d.begin;
+      playing = on;
+      play.textContent = on ? 'Pause' : 'Play';
+      before = 0;
+      if (on && !raf) raf = requestAnimationFrame(tick);
+    };
+    function tick(now: number) {
+      raf = 0;
+      if (!playing || !visible) return;
+      t = Math.min(d.duration, t + (before ? Math.min(0.1, (now - before) / 1000) * rate : 0));
+      before = now;
+      draw();
+      if (t >= d.duration) setPlaying(false);
+      else raf = requestAnimationFrame(tick);
+    }
+
+    play.addEventListener('click', () => setPlaying(!playing));
+    seek.addEventListener('input', () => {
+      setPlaying(false);
+      t = Number(seek.value);
+      draw();
+    });
+    const rates = [...root.querySelectorAll<HTMLButtonElement>('[data-rate]')];
+    for (const b of rates)
+      b.addEventListener('click', () => {
+        rate = Number(b.dataset.rate);
+        rates.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      });
+    new IntersectionObserver(([e]) => {
+      visible = !!e?.isIntersecting;
+      if (visible && playing) setPlaying(true);
+    }).observe(root);
+    new ResizeObserver(() => {
+      const r = Math.min(devicePixelRatio, 2);
+      for (const c of [canvas, trace]) Object.assign(c, { width: Math.round(c.clientWidth * r), height: Math.round(c.clientHeight * r) });
+      draw();
+    }).observe(root);
+    new MutationObserver(() => {
+      paintMap();
+      draw();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    paintMap();
+    root.querySelectorAll<HTMLButtonElement | HTMLInputElement>('[disabled]').forEach((b) => (b.disabled = false));
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-replay]'))
+    new IntersectionObserver(
+      (entries, io) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        mount(root).catch((e) => {
+          console.warn('[replay]', e);
+          const s = root.querySelector<HTMLElement>('[data-status]')!;
+          s.hidden = false;
+          s.textContent = 'The recording could not load.';
+        });
+      },
+      { rootMargin: '300px' },
+    ).observe(root);
+</script>

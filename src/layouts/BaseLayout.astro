@@ -64,6 +64,7 @@ else if (image) {
           t = localStorage.getItem('theme') || 'dark';
         } catch {}
         d.dataset.theme = t;
+        if (t === 'light') document.querySelector('meta[name="theme-color"]').content = '#f4f4f1';
       })();
     </script>
     <slot name="head" />

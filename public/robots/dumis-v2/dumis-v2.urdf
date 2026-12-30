@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<robot name="dumis_v2">
+<material name="alu"><color rgba="0.72 0.74 0.77 1"/></material>
+<material name="dark"><color rgba="0.20 0.22 0.26 1"/></material>
+<link name="base_link"><visual><geometry><mesh filename="meshes/Base.glb"/></geometry><material name="dark"/></visual></link>
+<link name="turret_link"><visual><geometry><mesh filename="meshes/Turret.glb"/></geometry><material name="alu"/></visual></link>
+<link name="upper_arm_link"><visual><geometry><mesh filename="meshes/UpperArm.glb"/></geometry><material name="alu"/></visual></link>
+<link name="forearm_link"><visual><geometry><mesh filename="meshes/Forearm.glb"/></geometry><material name="alu"/></visual></link>
+<link name="wrist_link"><visual><geometry><mesh filename="meshes/Wrist.glb"/></geometry><material name="dark"/></visual></link>
+<link name="tool_link"><visual><geometry><mesh filename="meshes/Tool.glb"/></geometry><material name="alu"/></visual></link>
+<link name="flange_link"><visual><geometry><mesh filename="meshes/Flange.glb"/></geometry><material name="alu"/></visual></link>
+<joint name="base_yaw" type="revolute"><parent link="base_link"/><child link="turret_link"/><origin xyz="0.0 0.0 0.0"/><axis xyz="0 0 1"/><limit lower="-2.79" upper="2.79" effort="1" velocity="1.5"/></joint>
+<joint name="shoulder" type="revolute"><parent link="turret_link"/><child link="upper_arm_link"/><origin xyz="0.0 0.035 0.22"/><axis xyz="0 1 0"/><limit lower="-2.70" upper="0.43" effort="1" velocity="1.2"/></joint>
+<joint name="elbow" type="revolute"><parent link="upper_arm_link"/><child link="forearm_link"/><origin xyz="0.5 -0.017 0.0"/><axis xyz="0 1 0"/><limit lower="-2.61" upper="2.61" effort="1" velocity="1.2"/></joint>
+<joint name="forearm_roll" type="revolute"><parent link="forearm_link"/><child link="wrist_link"/><origin xyz="0.438 -0.018 0.0"/><axis xyz="1 0 0"/><limit lower="-2.53" upper="2.53" effort="1" velocity="2.0"/></joint>
+<joint name="wrist_pitch" type="revolute"><parent link="wrist_link"/><child link="tool_link"/><origin xyz="0.082 0.0275 0.0"/><axis xyz="0 1 0"/><limit lower="-1.80" upper="1.80" effort="1" velocity="2.0"/></joint>
+<joint name="flange_roll" type="revolute"><parent link="tool_link"/><child link="flange_link"/><origin xyz="0.074 -0.0275 0.0"/><axis xyz="1 0 0"/><limit lower="-2.96" upper="2.96" effort="1" velocity="3.0"/></joint>
+<link name="hand_link"><visual><geometry><mesh filename="meshes/Hand_Palm.glb"/></geometry><material name="alu"/></visual></link>
+<joint name="flange_to_hand" type="fixed"><parent link="flange_link"/><child link="hand_link"/><origin xyz="0.011 0 0"/></joint>
+<link name="hand_upper_row"><visual><geometry><mesh filename="meshes/Hand_UpperRow.glb"/></geometry><material name="dark"/></visual></link>
+<joint name="jaw_spread" type="prismatic"><parent link="hand_link"/><child link="hand_upper_row"/><origin xyz="0 0 0"/><axis xyz="0 0 1"/><limit lower="0" upper="0.026" effort="1" velocity="0.031"/></joint>
+<link name="hand_lower_row"><visual><geometry><mesh filename="meshes/Hand_LowerRow.glb"/></geometry><material name="dark"/></visual></link>
+<joint name="jaw_spread_mirror" type="prismatic"><parent link="hand_link"/><child link="hand_lower_row"/><origin xyz="0 0 0"/><axis xyz="0 0 -1"/><limit lower="0" upper="0.026" effort="1" velocity="0.031"/><mimic joint="jaw_spread"/></joint>
+<link name="hand_upper_jaw1"><visual><geometry><mesh filename="meshes/Hand_TJaw1.glb"/></geometry><material name="alu"/></visual></link>
+<joint name="upper_jaws" type="prismatic"><parent link="hand_upper_row"/><child link="hand_upper_jaw1"/><origin xyz="0 0 0"/><axis xyz="0 1 0"/><limit lower="0" upper="0.026" effort="1" velocity="0.031"/></joint>
+<link name="hand_upper_jaw2"><visual><geometry><mesh filename="meshes/Hand_TJaw2.glb"/></geometry><material name="alu"/></visual></link>
+<joint name="upper_jaws_mirror" type="prismatic"><parent link="hand_upper_row"/><child link="hand_upper_jaw2"/><origin xyz="0 0 0"/><axis xyz="0 -1 0"/><limit lower="0" upper="0.026" effort="1" velocity="0.031"/><mimic joint="upper_jaws"/></joint>
+<link name="hand_finger_e"><visual><geometry><mesh filename="meshes/Hand_EFinger.glb"/></geometry><material name="dark"/></visual></link>
+<joint name="finger_extend" type="prismatic"><parent link="hand_upper_jaw1"/><child link="hand_finger_e"/><origin xyz="0 0 0"/><axis xyz="1 0 0"/><limit lower="0" upper="0.032" effort="1" velocity="0.031"/></joint>
+<link name="hand_lower_jaw1"><visual><geometry><mesh filename="meshes/Hand_BJaw1.glb"/></geometry><material name="alu"/></visual></link>
+<joint name="lower_jaws" type="prismatic"><parent link="hand_lower_row"/><child link="hand_lower_jaw1"/><origin xyz="0 0 0"/><axis xyz="0 -1 0"/><limit lower="0" upper="0.026" effort="1" velocity="0.031"/></joint>
+<link name="hand_lower_jaw2"><visual><geometry><mesh filename="meshes/Hand_BJaw2.glb"/></geometry><material name="alu"/></visual></link>
+<joint name="lower_jaws_mirror" type="prismatic"><parent link="hand_lower_row"/><child link="hand_lower_jaw2"/><origin xyz="0 0 0"/><axis xyz="0 1 0"/><limit lower="0" upper="0.026" effort="1" velocity="0.031"/><mimic joint="lower_jaws"/></joint>
+</robot>

@@ -1,6 +1,6 @@
 # mlags101.github.io
 
-Michael Lagana's engineering portfolio — projects, experience, research and resume.
+Michael Lagana's engineering portfolio — projects, experience and research.
 Built with [Astro](https://astro.build), deployed to GitHub Pages by GitHub Actions.
 
 ## Quick start
@@ -34,7 +34,7 @@ Short version: **facts** (dates, tools, specs, contact info) are hand-editable Y
 | Add an articulated robot (URDF)    | [docs/3D-MODELS.md](docs/3D-MODELS.md#part-2--robots-from-urdf-robotviewer)  |
 | Draw a block diagram               | `src/data/diagrams/<id>.yaml`, then `<Diagram id="<id>" />`                  |
 | Update contact info / nav / school | `src/data/site.yaml`                                                         |
-| Replace the resume PDF             | Overwrite `public/resume/Michael-Lagana-Resume.pdf`                          |
+| Bring the hidden resume back       | Steps in [SITE_GUIDE.md](SITE_GUIDE.md)                                      |
 | Check content before pushing       | `npm run lint:content`                                                       |
 
 Guides: **[docs/CONTENT.md](docs/CONTENT.md)** (every data field, component cheat sheet) ·

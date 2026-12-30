@@ -8,7 +8,7 @@
  *   npm run media:videos -- --force      # re-encode everything
  *   npm run media:videos -- path/in.mov public/media/<slug>/name.mp4 [--start 2 --duration 8 --no-audio]
  *
- * Each job: { in, out, start?, duration?, maxWidth=1280, crf=26, audio=false, rotate?: "cw"|"ccw"|"180" }
+ * Each job: { in, out, start?, duration?, maxWidth=1280, crf=26, audio=false, rotate?: "cw"|"ccw"|"180", crop?: "w:h:x:y" }
  * Phone videos carry rotation metadata that ffmpeg applies automatically — only set `rotate`
  * if the generated poster still comes out sideways.
  */
@@ -48,7 +48,7 @@ for (const job of jobs) {
   if (fs.existsSync(out) && !force && positional.length !== 2) { console.log(`ok   ${job.out}`); continue; }
   fs.mkdirSync(path.dirname(out), { recursive: true });
 
-  const filters = [`scale='min(${job.maxWidth ?? 1280},iw)':-2`, 'fps=30'];
+  const filters = [...(job.crop ? [`crop=${job.crop}`] : []), `scale='min(${job.maxWidth ?? 1280},iw)':-2`, 'fps=30'];
   if (job.rotate === 'cw') filters.push('transpose=1');
   if (job.rotate === 'ccw') filters.push('transpose=2');
   if (job.rotate === '180') filters.push('transpose=1,transpose=1');

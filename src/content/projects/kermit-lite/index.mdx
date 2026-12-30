@@ -1,7 +1,37 @@
-<Callout tone="note" title="In progress">
-Kermit Lite is a work in progress. Build details, CAD and flight results will be added as the project develops.
-</Callout>
-
 ## Overview
 
-Kermit Lite is a smaller, navigation-focused version of my [Kermit](/projects/kermit-v3) quadcopters.
+Kermit Lite is a smaller, navigation-focused version of my [Kermit](/projects/kermit-v3) quadcopters. The airframe is built. I'm now working on Cheshire, the long-range video and telemetry link I'm making for it.
+
+It carries a Cube Orange flight controller, a Here4 GPS, an H-Flow optical flow and distance sensor facing the ground, and a Raspberry Pi 4 with a camera for the link.
+
+<Figure src="kermit-lite.jpg" alt="Kermit Lite held up in one hand, with its propellers, GPS mast, Raspberry Pi and front camera fitted" caption="The finished build, with the Pi and camera for the link on top." />
+
+## Frame
+
+The frame is two flat plates with the four arms bolted between them. The flight controller sits between the plates, the battery goes underneath, and the Pi is on top with the GPS above it on a mast. Each arm is one printed part that also forms the landing leg.
+
+I ran a frequency analysis on the arm in SolidWorks to see how it vibrates, since a frame that flexes near the motor or control frequencies is hard to tune.
+
+<Columns widths="2.5fr 1fr">
+  <Video src="/media/kermit-lite/arm-mode.mp4" caption="One of the arm's bending modes. The motion is exaggerated." label="Simulation of a drone arm bending, colored by how far each part moves" mode="ambient" aspect="1346/932" />
+  <Figure src="arm-mode-3.jpg" alt="Simulation result of the arm bending into an S shape, colored by how far each part moves" caption="A higher mode, where the arm bends into an S." contain />
+</Columns>
+
+## Cheshire, the long-range link
+
+Cheshire sends live video from the drone to a laptop, along with telemetry in both directions. It runs on WFB-NG, which uses normal Wi-Fi hardware but broadcasts the packets instead of keeping a connection. A weak signal shows up as some lost packets instead of a dropped link, and the extra error-correction data can rebuild many of those.
+
+- **On the drone:** a Raspberry Pi 4 with a camera and a high-power Wi-Fi radio. It encodes 720p video at 30 fps in hardware and passes MAVLink to and from the flight controller.
+- **On the ground:** a USB Wi-Fi adapter and a Windows app I made with C++ and Qt, called UAVLink. WFB-NG normally needs Linux on the ground, so I ported the receiving side to run on Windows directly.
+- **In the app:** signal strength, packet loss, range presets, camera settings and updates for the Pi. It forwards the video and telemetry to QGroundControl or any other program.
+
+<Gallery
+  columns={2}
+  aspect="6/5"
+  items={[
+    { src: 'cheshire-fly.png', alt: 'Cheshire ground app showing link quality, signal, packet loss, bitrate and range presets', caption: 'The main page, filled with test data.' },
+    { src: 'cheshire-air.png', alt: 'Cheshire ground app page for updating the Raspberry Pi and changing the camera settings', caption: 'Pi updates and camera settings, also with test data.' },
+  ]}
+/>
+
+On the bench, video and telemetry both work over the radio with about 0.1 seconds of delay. The range presets are newer and haven't been tried on the hardware yet. After that comes range testing.

@@ -1,0 +1,23 @@
+# Robot — used by <RobotViewer id="remy" />. Guide: docs/3D-MODELS.md
+urdf: /robots/remy/remy.urdf
+alt: Remy, a two-wheeled rover with a rear caster, a camera at the front and a lidar on top
+up: +z
+forward: +y
+sliders: false
+floor: true
+# Both wheels turn freely. Their axes point in opposite directions in the URDF.
+motions:
+  - id: drive
+    type: path
+    label: Drive a figure 8
+    shape: figure8
+    size: 3
+    seconds: 12
+    spin: [{ joint: right_tire_link_joint, rpm: 60 }, { joint: left_tire_link_joint, rpm: -60 }]
+# Colors per link, baked in by `npm run robot:import`.
+appearance:
+  default: '#9aa0a8'
+  links:
+    rover_link: '#4a4f57'
+    right_tire_link: '#1d1f23'
+    left_tire_link: '#1d1f23'

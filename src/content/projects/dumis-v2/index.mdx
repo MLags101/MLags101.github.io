@@ -1,0 +1,54 @@
+## Overview
+
+DUM-I(S) V2 is the follow-up to my first [DUM-I(S)](/projects/dum-i) arm. V1 was a small desktop arm on hobby servos. V2 is a full six-axis arm with a 1.2 m reach, using geared brushless motors with encoders so I can control position and torque at every joint.
+
+The goal is to hold 5 lb at 3 ft, see what it's picking up with a camera on the hand, and plan its own motions around the bench. The arm and hand are designed, and the software runs in simulation. Next is getting parts made and running it on real motors.
+
+## Actuators
+
+The six joints use SteadyWin geared motors, each with its driver built in and controlled over CAN. The ratings are what each motor can hold continuously.
+
+| Joint | Motor | Driver | Torque | Rated speed |
+| --- | --- | --- | --- | --- |
+| J1 · Base | GIM6010-8 | GDS68 | 4.6 N·m | 120 rpm |
+| J2 · Shoulder | GIM8115-36 | GDS810 | 54 N·m | 29 rpm |
+| J3 · Elbow | GIM6010-48 | GDS68 | 30 N·m | 20 rpm |
+| J4 · Forearm roll | GIM8108-8 | GDS68 | 7.5 N·m | 110 rpm |
+| J5 · Wrist | GIM4310-36 | GDS34 | 7.4 N·m | 41 rpm |
+| J6 · Flange | GIM4310-10 | GDS34 | 2.05 N·m | 150 rpm |
+| Hand | 4× Feetech STS3215 | Built in | – | – |
+
+## Moving the arm
+
+This is the same robot model the ROS 2 software uses, with its real joint limits.
+
+<RobotViewer id="dumis-v2" caption="Six arm joints plus the four hand motions." />
+
+The hand has two pairs of jaws. The pairs spread apart, each one opens on its own, and one finger slides out farther than the rest.
+
+<Figure src="hand.jpg" alt="CAD of the hand, with two rows of jaws on rails driven by small gears and orange grip pads on the fingertips" caption="The current hand design, made to be 3D printed." />
+
+## Reach and payload
+
+I sized the arm in RoboWorkbench, my own tool for developing robot arms, using the masses from the CAD. With every motor inside its continuous rating, it can hold 5 lb out to about 1 m, just past the 3 ft goal.
+
+<Chart id="dumis-v2/payload-reach" caption="The best pose at each distance. Holding still, not counting how strong the parts are." />
+
+<Chart id="dumis-v2/joint-torque" caption="Moving 5 lb from the parked pose out to 3 ft while the base turns 90°, in 3 seconds." />
+
+The shoulder and wrist are the tightest, both around 95% of their ratings.
+
+<Figure src="reach-map.png" alt="Side-view map of the arm's reach colored by payload, highest close to the base and lowest at the outer edge" caption="How much the arm can hold at each point it can reach, seen from the side." contain />
+
+## FEA
+
+I checked the 11 parts that carry load with the arm straight out, holding 5 lb, with an extra 1.5× on the load for motion. They all pass, and I thickened or ribbed three of them after the hand got heavier. The closest is the upper arm's elbow bracket, with a factor of 1.4 left against half of yield.
+
+<Gallery
+  columns={2}
+  aspect="6/5"
+  items={[
+    { src: 'fea-turret.png', alt: 'Stress plot of the flat turret plate, mostly blue with small red rings around the bolt holes', caption: 'Turret plate under the lifting load. Blue is 0, red is 60 MPa.' },
+    { src: 'fea-j6-bracket.png', alt: 'Stress plot of the L-shaped J6 bracket, with the highest stress around the motor opening', caption: 'J6 bracket loaded sideways. Blue is 0, red is 80 MPa.' },
+  ]}
+/>

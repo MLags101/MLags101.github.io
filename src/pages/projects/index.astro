@@ -1,7 +1,9 @@
 ---
 import PageLayout from '../../layouts/PageLayout.astro';
-import ProjectCard from '../../components/cards/ProjectCard.astro';
+import ProjectTile from '../../components/cards/ProjectTile.astro';
 import { getProjects, getSkills, getSkillUsage, CATEGORY_LABELS, CATEGORY_ORDER } from '../../lib/content';
+import { pack, tileScore } from '../../lib/bento';
+import { months } from '../../lib/dates';
 
 const projects = await getProjects();
 const skills = await getSkills();
@@ -16,12 +18,18 @@ const groups = CATEGORY_ORDER.map((c) => ({
   label: CATEGORY_LABELS[c],
   items: projects.filter((p) => p.data.category === c),
 })).filter((g) => g.items.length > 0);
+
+// Tile size = how recent the project is, plus `importance` from projects.yaml. Age counts from
+// the newest project rather than from today, so the layout only changes when a project does.
+const newest = new Date(Math.max(...projects.map((p) => (p.data.end ?? p.data.start).getTime())));
+const scores = projects.map((p) => +tileScore(p.data.end ? months(p.data.end, newest) - 1 : 0, p.data.importance).toFixed(3));
+const layouts = { 12: pack(scores, 12), 6: pack(scores, 6), 2: pack(scores, 2) };
 ---
 
 <PageLayout
   title="Projects"
   eyebrow={`${projects.length} projects`}
-  lede="Team, personal and course projects. Filter by category or tool."
+  lede="Newest first. Filter by category or tool."
 >
   <div class="filters" data-filters>
     <div class="container filters__inner">
@@ -56,23 +64,11 @@ const groups = CATEGORY_ORDER.map((c) => ({
   <div class="container">
     <p class="results label" aria-live="polite" data-results></p>
 
-    {
-      groups.map((g) => (
-        <section class="group" data-group={g.key} aria-labelledby={`g-${g.key}`}>
-          <header class="group__head">
-            <h2 id={`g-${g.key}`}>{g.label}</h2>
-            <span class="label" data-group-count>
-              {String(g.items.length).padStart(2, '0')}
-            </span>
-          </header>
-          <div class="grid">
-            {g.items.map((p, i) => (
-              <ProjectCard project={p} index={i} priority={i < 3 && g === groups[0]} />
-            ))}
-          </div>
-        </section>
-      ))
-    }
+    <ul class="bento" data-bento>
+      {projects.map((p, i) => (
+        <ProjectTile project={p} score={scores[i]!} rects={{ 12: layouts[12][i]!, 6: layouts[6][i]!, 2: layouts[2][i]! }} priority={i < 3} />
+      ))}
+    </ul>
 
     <div class="empty" data-empty hidden>
       <p>No projects match that combination.</p>
@@ -166,7 +162,7 @@ const groups = CATEGORY_ORDER.map((c) => ({
     max-width: 14rem;
   }
 
-  @media (max-width: 760px) {
+  @media (max-width: 880px) {
     .filters__inner {
       flex-direction: column;
       align-items: stretch;
@@ -178,31 +174,28 @@ const groups = CATEGORY_ORDER.map((c) => ({
   }
 
   .results {
-    margin-top: var(--s-6);
-    min-height: 1.2em;
+    margin-top: var(--s-5);
   }
 
-  .group {
-    margin-top: var(--s-7);
+  .results:empty {
+    margin: 0;
   }
 
-  .group__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding-bottom: var(--s-3);
-    margin-bottom: var(--s-6);
-    border-bottom: 1px solid var(--line-strong);
-  }
-
-  .group__head h2 {
-    font-size: var(--step-3);
-  }
-
-  .grid {
+  .bento {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-    gap: var(--s-7) var(--s-6);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 84px;
+    gap: var(--s-3);
+    margin: var(--s-5) 0 var(--section);
+    padding: 0;
+  }
+
+  @media (min-width: 640px) {
+    .bento { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+
+  @media (min-width: 1000px) {
+    .bento { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   }
 
   .empty {
@@ -221,10 +214,12 @@ const groups = CATEGORY_ORDER.map((c) => ({
 </style>
 
 <script>
+  import { pack, gridVars } from '../../lib/bento';
+
   const root = document.querySelector<HTMLElement>('[data-filters]')!;
   const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-cat]')];
   const select = root.querySelector<HTMLSelectElement>('[data-skill]')!;
-  const groups = [...document.querySelectorAll<HTMLElement>('[data-group]')];
+  const tiles = [...document.querySelectorAll<HTMLElement>('[data-tile]')];
   const empty = document.querySelector<HTMLElement>('[data-empty]')!;
   const results = document.querySelector<HTMLElement>('[data-results]')!;
 
@@ -237,21 +232,16 @@ const groups = CATEGORY_ORDER.map((c) => ({
   function apply(push = false) {
     chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.cat === cat)));
     select.value = skill;
-    let shown = 0;
-    for (const g of groups) {
-      let n = 0;
-      for (const card of g.querySelectorAll<HTMLElement>('[data-category]')) {
-        const ok = (!cat || card.dataset.category === cat) && (!skill || card.dataset.skills!.split(' ').includes(skill));
-        card.hidden = !ok;
-        if (ok) {
-          n++;
-          card.classList.add('is-in'); // skip the reveal animation for re-shown cards
-        }
-      }
-      g.hidden = n === 0;
-      g.querySelector('[data-group-count]')!.textContent = String(n).padStart(2, '0');
-      shown += n;
-    }
+    const on = tiles.filter((t) => {
+      t.hidden = !((!cat || t.dataset.category === cat) && (!skill || t.dataset.skills!.split(' ').includes(skill)));
+      return !t.hidden;
+    });
+    const shown = on.length;
+    const scores = on.map((t) => Number(t.dataset.score));
+    const rects = { 12: pack(scores, 12), 6: pack(scores, 6), 2: pack(scores, 2) };
+    on.forEach((t, i) => {
+      for (const [k, v] of Object.entries(gridVars({ 12: rects[12][i]!, 6: rects[6][i]!, 2: rects[2][i]! }))) t.style.setProperty(k, v);
+    });
     empty.hidden = shown > 0;
     const skillName = skill ? select.selectedOptions[0]?.textContent?.replace(/\s*\(\d+\)$/, '') : '';
     results.textContent = cat || skill ? `${shown} result${shown === 1 ? '' : 's'}${skillName ? ` using ${skillName}` : ''}` : '';
@@ -278,5 +268,29 @@ const groups = CATEGORY_ORDER.map((c) => ({
     skill = '';
     apply(true);
   });
-  apply();
+  if (cat || skill) apply();
+
+  // How far a tile grows: to a readable size, over its neighbours, without leaving the screen.
+  // The grown card always covers the tile it came from, so the pointer never falls off it.
+  const EDGE = 12;
+  function grow(tile: HTMLElement) {
+    const b = tile.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const top = Math.max(0, root.getBoundingClientRect().bottom) + EDGE;
+    const w = Math.min(vw - 2 * EDGE, Math.max(b.width * 1.06, 440));
+    const h = Math.min(innerHeight - top - EDGE, Math.max(b.height * 1.06, 360));
+    const slide = (start: number, size: number, want: number, lo: number, hi: number) => {
+      const extra = Math.max(0, want - size);
+      const at = Math.min(Math.max(start - extra / 2, lo), hi - (size + extra));
+      const from = Math.min(start, Math.max(at, start - extra));
+      return [start - from, extra - (start - from)] as const;
+    };
+    const [left, right] = slide(b.left, b.width, w, EDGE, vw - EDGE);
+    const [up, down] = slide(b.top, b.height, h, top, innerHeight - EDGE);
+    tile.style.setProperty('--grow', [up, right, down, left].map((v) => `${-Math.round(v)}px`).join(' '));
+  }
+  for (const t of tiles) {
+    t.addEventListener('pointerenter', () => grow(t));
+    t.addEventListener('focusin', () => grow(t));
+  }
 </script>

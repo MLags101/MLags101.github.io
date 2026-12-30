@@ -10,6 +10,21 @@
 #   onResume    false = Experience timeline only, not on /resume
 # ═══════════════════════════════════════════════════════════════════════════════
 
+hermeus:
+  org: Hermeus
+  mark: HERM
+  logo: hermeus.png
+  orgUrl: https://www.hermeus.com
+  location: Atlanta, GA
+  type: internship
+  start: 2027-01
+  end: 2027-05
+  positions:
+    - { title: Avionics Manufacturing Engineer Intern }
+  summary: Spring 2027 internship in avionics manufacturing engineering.
+  # Resume bullets go here once there is work to describe.
+  highlights: []
+
 maccready-works:
   org: AV · MacCready Works
   mark: AV
@@ -52,14 +67,14 @@ aerospace-robotics-lab:
   positions:
     - { title: Undergraduate Researcher }
   summary: >-
-    Designing and building small, autonomy-capable quadcopter testbeds for research in swarm
-    coordination, mapping and localization, including the code and procedures to fly them with a
-    motion capture system. Also developing a small underwater vehicle for autonomous manipulation
-    research.
+    Developing a small vehicle for underwater welding.
+    Until May 2026 I designed and built quadcopter testbeds for swarm coordination, mapping and
+    localization research, including the code and procedures to fly them with a motion capture
+    system.
   highlights:
+    - Developing a small vehicle for underwater welding
     - Designed and fabricated autonomy-capable quadcopter testbeds for research in swarm coordination, mapping, and localization
     - Developed flight code and procedures integrating quadcopters with a motion capture system for high-precision localization
-    - Developing a small underwater vehicle to enable research in autonomous underwater manipulation
   skills: [solidworks, 3d-printing, python, motion-capture, linux]
 
 invention-studio:
@@ -79,11 +94,11 @@ invention-studio:
     Volunteer Prototyping Instructor at the Flowers Invention Studio, Georgia Tech's student-run
     makerspace. I help students and faculty build their projects and train on and maintain the
     studio's tools, from laser cutters to metalworking. As Electronics Master I help run the
-    electronics tool group. Four of my projects were funded by the studio's Maker Grants: DUM-I(S), Kermit V2, Mr Toad and Kermit V3.
+    electronics tool group. Five of my projects were funded by the studio's Maker Grants: DUM-I(S), Kermit V2, Mr Toad, Kermit V3 and DUM-I(S) V2.
   highlights:
     - Promoted from Prototyping Instructor to Electronics Master of the electronics tool group
     - Wrote the operating procedure for the studio's new PCB mill (FlatCAM toolchain)
-    - Awarded four Maker Grants
+    - Awarded five Maker Grants
   skills: [pcb-fab, 3d-printing, laser-cutting, soldering]
   onResume: false
 

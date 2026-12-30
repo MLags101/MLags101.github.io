@@ -55,8 +55,9 @@ const personal = await Promise.all(
         <p>
           I've worked as a systems test engineering intern at AV's MacCready Works, including on the Skyfall
           Mars helicopter program, and as an electrical engineering co-op at the Georgia Tech Research
-          Institute. I'm now an undergraduate researcher in the Aerospace Robotics Lab, building a group of
-          swarm drones that will work together to manipulate their environment.
+          Institute. In the Aerospace Robotics Lab I designed and built quadcopter testbeds for swarm research,
+          and I'm now working on a small vehicle for underwater welding. My spring 2027
+          internship is at Hermeus, in avionics manufacturing engineering.
         </p>
         <p>
           At the Invention Studio makerspace I volunteer as Electronics Master and Prototyping Instructor,
@@ -90,7 +91,7 @@ const personal = await Promise.all(
         <div class="about__links">
           <a class="btn btn--primary" href={`mailto:${site.email}`}><Icon name="mail" /> Email me</a>
           <a class="btn" href={site.links.linkedin} target="_blank" rel="me noopener"><Icon name="linkedin" /> LinkedIn</a>
-          <a class="btn" href={site.resumePdf} download><Icon name="download" /> Resume</a>
+          {site.resumePdf && <a class="btn" href={site.resumePdf} download><Icon name="download" /> Resume</a>}
         </div>
       </div>
     </div>

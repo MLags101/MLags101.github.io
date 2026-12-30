@@ -13,6 +13,19 @@ export const mono = (d: Date) => `${d.getUTCFullYear()}.${String(d.getUTCMonth()
 
 export const year = (d: Date) => d.getUTCFullYear();
 
+/** Build time. SITE_NOW=2027-02-10 npm run build previews the site as of another date. */
+const override = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SITE_NOW;
+export const now = () => (override ? new Date(override) : new Date());
+
+/** Month-precision ends mean "through the end of that month". */
+export const endOfMonth = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+
+type Span = { start: Date; end?: Date };
+/** Accepted but not started yet, e.g. an internship next semester. */
+export const isUpcoming = (d: Span) => d.start > now();
+/** Started, and either open-ended or not over yet. */
+export const isCurrent = (d: Span) => !isUpcoming(d) && (!d.end || now() < endOfMonth(d.end));
+
 const sameMonth = (a: Date, b: Date) =>
   a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth();
 
@@ -25,7 +38,7 @@ export function range(start: Date, end?: Date, style: 'mono' | 'text' = 'mono') 
 }
 
 /** Whole months between two dates, inclusive ("Jun–Aug" = 3). */
-export function months(start: Date, end: Date = new Date()) {
+export function months(start: Date, end: Date = now()) {
   return (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1;
 }
 

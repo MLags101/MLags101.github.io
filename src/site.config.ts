@@ -17,7 +17,8 @@ const schema = z.object({
   location: z.string(),
   email: z.email(),
   links: z.object({ linkedin: z.url(), github: z.url().optional() }),
-  resumePdf: z.string(),
+  /** Leave out to hide every resume button. */
+  resumePdf: z.string().optional(),
   education: z.object({
     school: z.string(),
     degree: z.string(),

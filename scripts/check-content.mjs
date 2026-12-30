@@ -32,7 +32,7 @@ let featured = 0;
 /** Public paths referenced in text, ignoring YAML (#) and MDX ({/* *\/}) comments. */
 function publicRefs(text) {
   const live = text.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/^\s*#.*$/gm, '').replace(/\s#\s.*$/gm, '');
-  return [...live.matchAll(/["'(\s](\/(?:media|models|robots)\/[^"')\s]+)/g)].map((m) => m[1]);
+  return [...live.matchAll(/["'(\s](\/(?:media|models|robots|pcbs|sims|replays)\/[^"')\s]+)/g)].map((m) => m[1]);
 }
 
 for (const slug of folders) {
@@ -59,6 +59,17 @@ for (const slug of folders) {
       warnings.push(`${slug}: no poster for ${ref} (re-run npm run media:videos)`);
   }
 
+  // Open <Placeholder> slots: hidden on the published site, listed here as a shopping list.
+  for (const [tag] of src.matchAll(/<Placeholder[\s\S]*?\/>/g))
+    for (const [, file] of tag.matchAll(/file(?:=|:\s*)["']([^"']+)["']/g)) {
+      const at = file.endsWith('.mp4') ? `public/media/${slug}/${file}` : `src/content/projects/${slug}/images/${file}`;
+      if (!fs.existsSync(path.join(ROOT, at))) info.push(`open slot: ${at}`);
+    }
+
+  for (const [, id] of src.matchAll(/<BagReplay[^>]*\bid=["']([^"']+)["']/g))
+    if (!fs.existsSync(path.join(ROOT, 'public/replays', `${id}.json`))) errors.push(`${slug}: missing public/replays/${id}.json (scripts/import-bag.py)`);
+  for (const [, id] of src.matchAll(/<Chart[^>]*\bid=["']([^"']+)["']/g))
+    if (!fs.existsSync(path.join(DATA, 'charts', `${id}.json`))) errors.push(`${slug}: missing src/data/charts/${id}.json`);
   const todos = src.split('\n').filter((l) => /\bTODO\b/.test(l) && !/^\s*(\{\/\*|\*|<)/.test(l)).length;
   if (todos) warnings.push(`${slug}: ${todos} TODO line(s) in the write-up`);
 }

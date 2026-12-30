@@ -138,6 +138,10 @@ const views = [
     border-radius: var(--radius);
     background: #0b0c0e;
     cursor: grab;
+    touch-action: pan-y; /* scrolls the page until zoomed in */
+  }
+
+  .pcb__stage.is-zoomed {
     touch-action: none;
   }
 
@@ -198,7 +202,10 @@ const views = [
     position: absolute;
     left: var(--s-3);
     bottom: var(--s-3);
-    color: #8b929c;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius);
+    background: rgb(8 10 13 / 0.78);
+    color: #b6bcc5;
     pointer-events: none;
   }
 
@@ -245,7 +252,7 @@ const views = [
     height: 6px;
     border-radius: 1px;
     background: var(--c, transparent);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+    box-shadow: 0 0 0 1px var(--line-strong);
   }
 
   .pcb__item.is-view .pcb__swatch {
@@ -340,7 +347,10 @@ const views = [
 
     // ── pan / zoom ──
     let scale = 1, tx = 0, ty = 0;
-    const apply = () => (canvas.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`);
+    const apply = () => {
+      canvas.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+      stage.classList.toggle('is-zoomed', scale > 1);
+    };
     const zoomAt = (factor: number, cx: number, cy: number) => {
       const next = Math.min(12, Math.max(1, scale * factor));
       const k = next / scale;

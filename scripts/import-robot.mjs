@@ -25,6 +25,7 @@ globalThis.DOMParser = DOMParser; // three's ColladaLoader parses XML with DOMPa
 const THREE = await import('three');
 const { ColladaLoader } = await import('three/examples/jsm/loaders/ColladaLoader.js');
 const { STLLoader } = await import('three/examples/jsm/loaders/STLLoader.js');
+const { mergeVertices, toCreasedNormals } = await import('three/examples/jsm/utils/BufferGeometryUtils.js');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -90,9 +91,27 @@ function loadThree(file) {
   if (ext === '.stl') {
     const buf = fs.readFileSync(file);
     const geo = new STLLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
-    return new THREE.Mesh(geo, new THREE.MeshStandardMaterial());
+    // STL has a normal per facet, so no vertices are shared and nothing can be simplified.
+    // Join them by position, simplify, then `creased` below adds normals with sharp edges.
+    geo.deleteAttribute('normal');
+    return new THREE.Mesh(mergeVertices(geo, 1e-5), new THREE.MeshStandardMaterial());
   }
   return null;
+}
+
+/** Give meshes without normals (STL) smooth faces and sharp edges. */
+function creased(doc) {
+  const buffer = doc.getRoot().listBuffers()[0];
+  for (const prim of doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives())) {
+    if (prim.getAttribute('NORMAL')) continue;
+    const src = new THREE.BufferGeometry();
+    src.setAttribute('position', new THREE.BufferAttribute(new Float32Array(prim.getAttribute('POSITION').getArray()), 3));
+    if (prim.getIndices()) src.setIndex(new THREE.BufferAttribute(new Uint32Array(prim.getIndices().getArray()), 1));
+    const g = mergeVertices(toCreasedNormals(src, Math.PI / 6), 1e-6);
+    const vec3 = (a) => doc.createAccessor().setType('VEC3').setArray(new Float32Array(a.array)).setBuffer(buffer);
+    prim.setAttribute('POSITION', vec3(g.attributes.position)).setAttribute('NORMAL', vec3(g.attributes.normal));
+    prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(g.index.array)).setBuffer(buffer));
+  }
 }
 
 await MeshoptEncoder.ready;
@@ -130,19 +149,20 @@ for (const v of visuals) {
     obj.traverse((o) => {
       if (!o.isMesh) return;
       const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
-      if (!g.attributes.normal) g.computeVertexNormals();
+      const stl = path.extname(src).toLowerCase() === '.stl';
+      if (!g.attributes.normal && !stl) g.computeVertexNormals();
       const pos = g.attributes.position.array;
       const prim = doc
         .createPrimitive()
         .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(pos)).setBuffer(buffer))
-        .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(new Float32Array(g.attributes.normal.array)).setBuffer(buffer))
         .setMaterial(material);
+      if (!stl) prim.setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(new Float32Array(g.attributes.normal.array)).setBuffer(buffer));
       if (g.index) prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(g.index.array)).setBuffer(buffer));
       root.addChild(doc.createNode(o.name || 'mesh').setMesh(doc.createMesh().addPrimitive(prim)));
     });
     if (v.scale.some((s) => s !== 1)) root.setScale(v.scale);
   }
-  await doc.transform(dedup(), weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.0005 }), prune(), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+  await doc.transform(dedup(), weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.0005 }), creased, prune(), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   const out = path.join(outDir, 'meshes', outName);
   await io.write(out, doc);
   total += fs.statSync(out).size;

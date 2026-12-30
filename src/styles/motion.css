@@ -1,6 +1,7 @@
 /*
  * Motion rules — restrained on purpose.
  * Allowed: ≤3px hover lifts, a one-time reveal, page view transitions, 3D camera moves.
+ * One exception: tiles on /projects grow on hover to show their details (ProjectTile.astro).
  * Not used: parallax, cursor effects, scroll-jacking, typewriter text.
  * Everything collapses to instant under prefers-reduced-motion (durations are 0 in tokens.css).
  */

@@ -7,7 +7,7 @@
  */
 import { Image } from 'astro:assets';
 import type { Experience, Project } from '../../lib/content';
-import { range, duration, mono, monthYear } from '../../lib/dates';
+import { range, duration, mono, monthYear, now as today, endOfMonth, isCurrent, isUpcoming } from '../../lib/dates';
 
 interface Props {
   entries: Experience[];
@@ -16,15 +16,18 @@ interface Props {
 }
 
 const { entries, projects = [] } = Astro.props;
-const now = new Date();
+const now = today();
 const startYear = Math.min(...entries.map((e) => e.data.start.getUTCFullYear()), ...projects.map((p) => p.data.start.getUTCFullYear()));
-const endYear = now.getUTCFullYear() + 1;
 const t0 = Date.UTC(startYear, 0, 1);
-const t1 = Date.UTC(endYear, 0, 1);
+// The axis runs to the end of this year, or a month past the last date if that is later.
+const last = Math.max(...entries.map((e) => (e.data.end ? endOfMonth(e.data.end).getTime() : 0)));
+const t1 = Math.max(Date.UTC(now.getUTCFullYear() + 1, 0, 1), last + 31 * 864e5);
+const endYear = new Date(t1 - 1).getUTCFullYear() + 1;
 const pct = (d: Date) => ((d.getTime() - t0) / (t1 - t0)) * 100;
-// Month-precision ends mean "through the end of that month".
-const endOfMonth = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
 const years = Array.from({ length: endYear - startYear }, (_, i) => startYear + i);
+// Around New Year the "Now" label would sit on the year's label, so it goes to the left of both.
+const newYear = years.map((y) => pct(new Date(Date.UTC(y, 0, 1)))).find((x) => Math.abs(x - pct(now)) < 5);
+const nowLabel = newYear === undefined ? undefined : Math.min(newYear, pct(now));
 const rows = [...entries].sort((a, b) => a.data.start.getTime() - b.data.start.getTime());
 
 // One diamond per completed project, at the middle of its completion month. Diamonds
@@ -64,7 +67,8 @@ const laneCount = laneEnds.length;
         {
           years.map((y) => <span class="gantt__gridline" style={`left:${pct(new Date(Date.UTC(y, 0, 1)))}%`} aria-hidden="true" />)
         }
-        <span class="gantt__now" style={`left:${pct(now)}%`} aria-hidden="true"><span class="label">Now</span></span>
+        <span class="gantt__now" style={`left:${pct(now)}%`} aria-hidden="true" />
+        <span class:list={['gantt__now-label label', { 'is-before': nowLabel !== undefined }]} style={`left:${nowLabel ?? pct(now)}%`} aria-hidden="true">Now</span>
         {
           rows.map((e, i) => {
             const left = pct(e.data.start);
@@ -77,16 +81,16 @@ const laneCount = laneEnds.length;
               <div class="gantt__row">
                 <a
                   href={`#${e.id}`}
-                  class:list={['gantt__bar', `gantt__bar--${e.data.type}`, !e.data.end && 'is-ongoing']}
+                  class:list={['gantt__bar', `gantt__bar--${e.data.type}`, isCurrent(e.data) && !e.data.end && 'is-ongoing', isUpcoming(e.data) && 'is-upcoming']}
                   style={`left:${left}%; width:${Math.max(right - left, 1.2)}%; --k:${i}`}
-                  title={`${e.data.org} · ${range(e.data.start, e.data.end, 'text')} (${duration(e.data.start, e.data.end)})`}
+                  title={`${e.data.org} · ${range(e.data.start, e.data.end, 'text')} (${isUpcoming(e.data) ? 'incoming' : duration(e.data.start, e.data.end)})`}
                 >
                   <span class="gantt__name">{e.data.mark}</span>
                   {inside && <span class="gantt__inner">{title}</span>}
                 </a>
                 {!inside && (
                   <span class="gantt__label" style={labelStyle}>
-                    {title}
+                    {title}{isUpcoming(e.data) && ' (incoming)'}
                   </span>
                 )}
               </div>
@@ -125,6 +129,13 @@ const laneCount = laneEnds.length;
     <span><i class="sw sw--tick"></i>Project completed</span>
   </figcaption>
 </figure>
+
+<script>
+  // On screens too narrow for the whole chart, start at the newest end.
+  document.querySelectorAll<HTMLElement>('.gantt__scroll').forEach((el) => {
+    el.scrollLeft = el.scrollWidth;
+  });
+</script>
 
 <style>
   .gantt {
@@ -177,11 +188,16 @@ const laneCount = laneEnds.length;
     z-index: 2;
   }
 
-  .gantt__now .label {
+  .gantt__now-label {
     position: absolute;
-    top: 0;
-    left: 6px;
+    top: -1.5rem;
+    transform: translateX(6px);
     color: var(--accent);
+    z-index: 2;
+  }
+
+  .gantt__now-label.is-before {
+    transform: translateX(calc(-100% - 6px));
   }
 
   .gantt__row {
@@ -208,6 +224,17 @@ const laneCount = laneEnds.length;
   .gantt__bar:hover {
     filter: brightness(1.15);
     transform: translateY(-1px);
+  }
+
+  .gantt__bar.is-upcoming {
+    background: var(--accent-soft);
+    outline: 1px dashed var(--accent);
+    outline-offset: -1px;
+  }
+
+  .gantt__bar.is-upcoming .gantt__name,
+  .gantt__bar.is-upcoming .gantt__inner {
+    color: var(--accent);
   }
 
   .gantt__name {
@@ -420,14 +447,27 @@ const laneCount = laneEnds.length;
     :global(.js) .gantt:not(.is-in) .gantt__bar {
       transform: scaleX(0);
     }
-    .gantt__bar {
-      transform-origin: left center;
-      transition: transform 0.9s var(--ease) calc(var(--k, 0) * 110ms + 150ms);
-    }
-    .gproj {
-      transition: opacity 0.4s var(--ease) calc(var(--k, 0) * 40ms + 0.8s);
-    }
     :global(.js) .gantt:not(.is-in) .gproj {
+      opacity: 0;
+    }
+    /* Animations, not transitions, so hover and filter changes stay quick. */
+    :global(.js) .gantt.is-in .gantt__bar {
+      transform-origin: left center;
+      animation: bar-in 0.9s var(--ease) calc(var(--k, 0) * 110ms + 150ms) backwards;
+    }
+    :global(.js) .gantt.is-in .gproj {
+      animation: proj-in 0.4s var(--ease) calc(var(--k, 0) * 40ms + 0.8s) backwards;
+    }
+  }
+
+  @keyframes bar-in {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes proj-in {
+    from {
       opacity: 0;
     }
   }

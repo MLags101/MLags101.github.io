@@ -11,7 +11,7 @@ const built = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric'
       <h2>Contact</h2>
       <div class="site-footer__actions">
         <a class="btn btn--primary" href={`mailto:${site.email}`}><Icon name="mail" />{site.email}</a>
-        <a class="btn" href={site.resumePdf} download><Icon name="download" />Resume (PDF)</a>
+        {site.resumePdf && <a class="btn" href={site.resumePdf} download><Icon name="download" />Resume (PDF)</a>}
       </div>
     </div>
 
@@ -96,15 +96,6 @@ const built = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric'
     color: var(--text);
   }
 
-  .site-footer__meta p + p {
-    margin-top: var(--s-2);
-    font-size: var(--step--1);
-  }
-
-  .site-footer__meta .label + .mono {
-    margin-top: var(--s-3);
-  }
-
   .site-footer__base {
     display: flex;
     justify-content: space-between;
@@ -118,9 +109,6 @@ const built = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric'
   @media (max-width: 640px) {
     .site-footer__grid {
       grid-template-columns: 1fr 1fr;
-    }
-    .site-footer__meta {
-      grid-column: 1 / -1;
     }
   }
 </style>

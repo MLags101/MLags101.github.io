@@ -43,7 +43,12 @@ import Icon from '../ui/Icon.astro';
 <script>
   // The initial theme is applied by the inline script in <head> (no flash). This only handles clicks.
   for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
-    const sync = () => btn.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'light'));
+    const sync = () => {
+      btn.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'light'));
+      // Browser chrome (mobile address bar) follows the page background.
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+    };
     sync();
     btn.addEventListener('click', () => {
       const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';

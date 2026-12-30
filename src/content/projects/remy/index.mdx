@@ -1,9 +1,78 @@
-<Callout tone="note" title="In progress">
-Remy is a work in progress. Build details, CAD and test results will be added as the project develops.
-</Callout>
-
 ## Overview
 
-Remy is a custom rover I'm building to learn SLAM and autonomous navigation.
+Remy is a small two-wheeled rover I built to learn SLAM and autonomous navigation. It has a Jetson Orin Nano, a stereo camera and a lidar, and the motors run off a control board I designed.
 
-<Figure src="remy-2.jpg" alt="Remy from a low angle showing the stacked electronics and status LEDs" caption="The electronics stack." />
+I've used it for my own navigation work and for an autonomous racing project in AE 8803 with Ariana Islam and Zeina Rmaile.
+
+<Gallery
+  columns={3}
+  aspect="1/1"
+  items={[
+    { src: 'remy-hero.jpg', alt: 'Remy on a yellow lab floor', caption: 'In the lab for AE 8803.' },
+    { src: 'remy.jpg', alt: 'Remy on a wood floor, showing the lidar, the stereo camera and the green control board', caption: 'Lidar on top, stereo camera and control board at the front.' },
+    { src: 'remy-2.jpg', alt: 'Remy powered on, with status lights on the control board', caption: 'Powered on.' },
+  ]}
+/>
+
+## RemyFC, the control board
+
+RemyFC sits between the Jetson and the hardware. It is 115 × 70 mm with four copper layers, built around an STM32H523. On it are:
+
+- two DRV8874 motor drivers with encoder inputs
+- four switched servo supplies
+- an ASM330LHHXG1 IMU and a second accelerometer
+- a BQ7692006 monitor for the four-cell battery
+- CAN, I²C, UART and debug connectors
+
+The Jetson sends wheel speeds over USB. The board closes the motor loop at 1 kHz and the wheel-speed loop at 200 Hz, and stops the motors if no command arrives for 150 ms.
+
+<PcbViewer id="remyfc" caption="RemyFC, rendered from its Gerber and STEP files." />
+
+## URDF
+
+This is the model ROS 2 uses to know where the wheels and sensors are.
+
+<RobotViewer id="remy" caption="Remy's URDF, exported from the CAD." />
+
+## AE 8803: racing through gates
+
+The goal was to get through a series of gates as fast as possible without hitting one. We trained a neural network to drive using PPO, a reinforcement learning method, in a PyBullet simulation of the rover.
+
+The network reads 16 numbers, including the rover's speed, turn rate and where the next gates are, and sets the speed of each wheel 50 times a second. The motor strength, delays and sensor noise changed from run to run in training so it wouldn't depend on one exact version of the rover. We trained one policy on a fixed course and a second one on random courses.
+
+<Video src="/media/remy/racing-run.mp4" caption="Remy driving the course in the lab, with cardboard boxes as gates." label="Remy driving itself between pairs of cardboard boxes on a lab floor" />
+
+On the real rover we had to cap the speed. It would tip if it went too fast, and the policy also stopped being stable. At high speed the rover didn't behave the way it did in the training environment, and the policy would shake it back and forth quickly. That's why it goes slower in the video than in the simulation below.
+
+### In simulation
+
+<RacingSim seed={7} caption="Runs recorded in PyBullet. The random courses use one policy and the fixed course uses the other." />
+
+Without sensor noise, the second policy finished all 200 of the random courses we recorded.
+
+## Autonomous navigation
+
+Remy can map a space, keep track of where it is on that map and drive to the points I give it.
+
+- **Position:** an EKF combines the wheel encoders and the IMU at 30 Hz.
+- **Mapping:** slam_toolbox makes the 2D map from the lidar, and RTAB-Map makes a 3D one from the camera.
+- **Driving:** Nav2 plans the path and follows it, using the lidar and the camera's depth image to avoid obstacles.
+- **Control:** the rover hosts a web page with the map and camera where I set goals.
+
+### Getting it to work
+
+I recorded every test and used the recordings to figure out what to fix next.
+
+| Test | What the recording showed | What I changed |
+| --- | --- | --- |
+| 1 | Raw camera images overloaded the recorder, which kept only 47% of the position data | Compressed the images and recorded them separately |
+| 2 | The software had the lidar and camera about 16 cm from where they really were, because I had entered the positions wrong | Worked out the right positions from the recording and checked them by measuring |
+| 4 | Turn rate from the wheels was 18% off the gyro | Fitted a correction from the recordings, which left 2.5% |
+| 6 | 3D mapping got a frame every three seconds with the CPU at 85% | Smaller camera images and shared-memory transport: a frame every second at 55% |
+| 8 | The camera saw the floor as an obstacle and blocked a route | Corrected the camera height and ignored anything under 6 cm |
+
+### A full run
+
+In the ninth test Remy finished all four legs of a route on its own, about 8 m in 93 seconds. This is the recording from that run.
+
+<BagReplay id="remy-nav-run" caption="Recorded on the rover, seen from above. Blank areas were never mapped." />

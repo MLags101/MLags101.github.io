@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Rebuild on the 1st of each month so "Incoming", "Present" and durations stay right.
+  # GitHub pauses this after 60 days without a commit; any push turns it back on.
+  schedule:
+    - cron: '15 9 1 * *'
 
 permissions:
   contents: read

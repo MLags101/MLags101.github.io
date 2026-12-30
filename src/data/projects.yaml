@@ -16,19 +16,37 @@
 arl-swarm-testbeds:
   title: ARL Swarm Testbeds
   summary: >-
-    Small, autonomy-capable quadcopters I'm designing and building for swarm coordination,
+    Small, autonomy-capable quadcopters I designed and built for swarm coordination,
     mapping and localization research in Georgia Tech's Aerospace Robotics Lab.
   category: research
   start: 2025-08
-  status: in-progress
+  end: 2026-05
   featured: true
-  order: 95
+  order: 85
+  importance: 1
   role: Undergraduate Researcher
   context: aerospace-robotics-lab
   cover: testbed-quad.jpg
   coverAlt: One of the ARL quadcopter testbeds on a lab bench, with motion-capture markers on top
   links:
     - { label: Aerospace Robotics Lab, url: "https://aerospaceroboticslab.github.io/", kind: website }
+
+uuv:
+  title: Underwater Vehicle
+  summary: >-
+    A small vehicle for underwater welding, in development at Georgia Tech's
+    Aerospace Robotics Lab.
+  category: research
+  start: 2026-01
+  status: in-progress
+  order: 0
+  role: Codesigner
+  team: Michael Lagana and Cooper DelGandio
+  context: aerospace-robotics-lab
+  cover: uuv-hull.png
+  hero: false
+  coverAlt: CAD of a small underwater vehicle, a clear tube with circuit boards inside and a frame around it
+  related: [arl-swarm-testbeds, dumis-v2]
 
 # ── TEAMS & ORGS ──────────────────────────────────────────────────────────────
 
@@ -43,6 +61,7 @@ eevi:
   status: complete   # complete | in-progress | paused | concept
   featured: true   # true = shown on the home page
   order: 90   # higher = earlier among featured / ties
+  importance: 3   # 0–3, makes the tile on /projects bigger (default 0)
   role: Founder & Drone Lead
   context: robonav   # experience id (src/data/experience.yaml)
   team: RoboNav drone subteam — 2 members in 2024, 10+ on EEVi v3
@@ -90,27 +109,103 @@ electronics-box:
 remy:
   title: Remy
   summary: >-
-    A custom rover I'm building to learn SLAM and autonomous navigation.
+    A small rover with a custom control board that maps a space and drives itself with ROS 2.
+    For AE 8803 it raced through gates with a policy trained in simulation.
   category: personal
   start: 2026-09
+  end: 2026-12
+  featured: true
+  order: 110
+  importance: 2
+  role: Designer · AE 8803 racing project
+  team: "AE 8803 racing: Ariana Islam, Michael Lagana and Zeina Rmaile"
+  cover: remy.jpg
+  coverAlt: Remy, a small two-wheeled rover with a lidar on top and its electronics exposed, on a wood floor
+  model: remy
+  specs:
+    - { label: Computer, value: Jetson Orin Nano Super }
+    - { label: Control board, value: "RemyFC, STM32H523" }
+    - { label: Camera, value: ZED Mini stereo }
+    - { label: Lidar, value: LD19 360° }
+    - { label: Drive, value: "2× JGB37-520 12 V, 30:1, encoders" }
+    - { label: Wheels, value: 65 mm · 180 mm track }
+    - { label: Software, value: "ROS 2, Nav2, RTAB-Map" }
+    - { label: Racing policy, value: "PPO, 50 Hz" }
+  related: [salamander, mr-toad, kermit-lite]
+
+dumis-v2:
+  title: DUM-I(S) V2
+  summary: >-
+    A six-axis robot arm with geared brushless motors and a custom hand, designed to hold
+    5 lb at 3 ft and plan its own motions.
+  category: personal
+  start: 2026-11
+  status: in-progress
+  makerGrant: true
+  order: 0
+  role: Sole designer · Maker Grant recipient
+  cover: arm-with-hand.jpg
+  coverAlt: CAD of the DUM-I(S) V2 robot arm stretched out from its square base to the hand
+  lineage: { family: DUM-I(S), version: V2, order: 2 }
+  model: dumis-v2
+  specs:
+    - { label: Axes, value: 6 + 4 in the hand }
+    - { label: Reach, value: 1.23 m }
+    - { label: Payload goal, value: 5 lb at 3 ft }
+    - { label: Motors, value: 6× SteadyWin GIM }
+    - { label: Hand, value: 4× Feetech STS3215 }
+    - { label: Structure, value: Aluminum extrusion + 6061 plate }
+    - { label: Software, value: "ROS 2 Jazzy, MoveIt" }
+  related: [dum-i, remy, rakk]
+
+rakk:
+  title: Rakk
+  summary: >-
+    A hand-launched airplane with a canard and a pusher propeller, made to be fully 3D printed and designed
+    with my own CFD tool, GustSim.
+  category: personal
+  start: 2026-12
   status: in-progress
   order: 0
   role: Sole designer
-  cover: remy.jpg
-  coverAlt: Remy, a small wheeled rover with a lidar on top and its electronics exposed, on a desk
+  cover: rakk-cad.jpg
+  coverAlt: CAD of Rakk, a small grey and orange airplane with a canard at the nose and a propeller at the back
+  model: rakk
+  specs:
+    - { label: Span, value: 1.37 m }
+    - { label: Weight, value: 1.59 kg (estimated) }
+    - { label: Cruise, value: 12 m/s }
+    - { label: Motor, value: "N2830 1000 KV, 11×10 pusher" }
+    - { label: Battery, value: 3S 21700 · 5000 mAh }
+    - { label: Flight ctrl, value: Pixracer R15 }
+    - { label: Video link, value: SIYI HM30 }
+    - { label: Structure, value: Printed ASA + foamed ASA }
+  related: [glider, marlin, kermit-lite]
 
 kermit-lite:
   title: Kermit Lite
   summary: >-
-    A smaller, navigation-focused version of my Kermit quadcopters.
+    A smaller, navigation-focused version of my Kermit quadcopters, with a long-range video
+    and telemetry link I'm building for it on a Raspberry Pi.
   category: personal
   start: 2026-09
   status: in-progress
   order: 0
   role: Sole designer
   cover: kermit-lite.jpg
-  coverAlt: Kermit Lite quadcopter frame partly assembled on a bed, surrounded by parts
+  coverAlt: Kermit Lite quadcopter held up in one hand, with propellers, a GPS mast and a front camera
   lineage: { family: Kermit, version: Lite, order: 4 }
+  model: kermit-lite
+  specs:
+    - { label: Flight ctrl, value: CubePilot Cube Orange }
+    - { label: GNSS, value: CubePilot Here4 }
+    - { label: Ground sensing, value: Holybro H-Flow (flow + lidar) }
+    - { label: Computer, value: Raspberry Pi 4 }
+    - { label: Link, value: "Cheshire, built on WFB-NG" }
+    - { label: Video, value: 720p at 30 fps }
+    - { label: Motors, value: 4× MII3011 }
+    - { label: Battery, value: 6S }
+  related: [kermit-v3, remy, salamander]
 
 kermit-v3:
   title: Kermit V3
@@ -123,6 +218,7 @@ kermit-v3:
   makerGrant: true
   featured: true
   order: 100
+  importance: 2
   role: Sole designer · Maker Grant recipient
   context: invention-studio
   cover: img-8094.jpg
@@ -173,6 +269,7 @@ mr-toad:
   makerGrant: true
   featured: true
   order: 80
+  importance: 1
   role: Sole designer · Maker Grant recipient
   context: invention-studio
   cover: hero-shot.jpg
@@ -229,6 +326,7 @@ dum-i:
   context: invention-studio
   cover: dum-i-arm.jpg
   coverAlt: Grey 3D-printed robot arm on a yellow and magenta base
+  lineage: { family: DUM-I(S), version: V1, order: 1 }
   specs:
     - { label: Compute, value: BeagleBone Blue (8 servo channels) }
     - { label: Gimbal compute, value: Raspberry Pi Zero over I²C }
@@ -238,7 +336,7 @@ dum-i:
     - { label: Joints, value: MG996R + high-torque servos }
     - { label: Input, value: Flight-stick joystick }
     - { label: Base, value: "Stackable electronics bays, lazy-Susan yaw" }
-  related: [typhoon-bgc]
+  related: [dumis-v2, typhoon-bgc]
 
 robin:
   title: Robin
@@ -331,14 +429,30 @@ quadfrog:
 salamander:
   title: Salamander
   summary: >-
-    A completely custom micro quadcopter I'm building for my robotics classes this semester.
+    A palm-size quadcopter with a flight controller, frame, firmware and ground station I
+    designed. For ME 4012 it flew four control laws written for its microcontroller.
   category: coursework
   start: 2026-08
-  status: in-progress
-  order: 0
-  role: Sole designer
-  cover: salamander-board.jpg
-  coverAlt: Salamander's purple custom circuit board, which doubles as the quadcopter frame
+  end: 2026-12
+  featured: true
+  order: 105
+  importance: 2
+  role: Designer · ME 4012 controls project
+  team: "ME 4012 controllers: Michael Lagana and SeokHwan Kim"
+  cover: salamander-hand.jpg
+  coverAlt: Salamander quadcopter held in one hand, showing its purple flight controller and printed prop guards
+  model: salamander
+  specs:
+    - { label: Mass, value: 151 g }
+    - { label: Motors, value: "4× 1104, 4300 KV" }
+    - { label: Props, value: 4 in }
+    - { label: Frame, value: "3D printed, 100 mm arms" }
+    - { label: MCU, value: STM32WB5MMG }
+    - { label: IMU, value: ASM330LHHXG1 }
+    - { label: Radio, value: HC-12 · 433 MHz }
+    - { label: Battery, value: 1S 21700 Li-ion · 5000 mAh }
+    - { label: Control loop, value: ~833 Hz }
+  related: [remy, kermit-lite, typhoon-bgc]
 
 marlin:
   title: Marlin & Nemo

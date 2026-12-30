@@ -1,0 +1,20 @@
+{
+ "generated": "2026-12-30T06:01:09.421Z",
+ "motions": [
+  {
+   "id": "explode",
+   "type": "explode",
+   "animation": "motion:explode",
+   "config": "bc047372",
+   "moved": 5,
+   "parts": 7,
+   "seconds": 1.6,
+   "center": [
+    0.2926,
+    0,
+    0
+   ],
+   "extent": 1.9851
+  }
+ ]
+}

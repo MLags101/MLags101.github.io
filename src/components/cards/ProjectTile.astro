@@ -1,0 +1,224 @@
+---
+/**
+ * One tile of the /projects grid. Title and date are always visible; hover or keyboard focus
+ * grows the tile over its neighbours and shows the summary, role and tools. The page script
+ * works out how far it can grow; the CSS fallback grows it a little on every side.
+ */
+import { Image } from 'astro:assets';
+import type { Project } from '../../lib/content';
+import { CATEGORY_LABELS, resolveSkills } from '../../lib/content';
+import { gridVars, type Columns, type Rect } from '../../lib/bento';
+import { range } from '../../lib/dates';
+
+interface Props {
+  project: Project;
+  score: number;
+  rects: Record<Columns, Rect>;
+  /** Eager-load the image (above the fold). */
+  priority?: boolean;
+}
+
+const { project, score, rects, priority = false } = Astro.props;
+const { data } = project;
+const skills = (await resolveSkills(data.skills)).slice(0, 6);
+const px = Math.max(440, Math.round((rects[12].w / 12) * 1240));
+const sizes = `(min-width: 1000px) ${px}px, (min-width: 640px) ${Math.max(50, Math.round((rects[6].w / 6) * 100))}vw, ${rects[2].w * 50}vw`;
+---
+
+<li
+  class="tile"
+  data-tile
+  data-score={score}
+  data-category={data.category}
+  data-skills={data.skills.map((s) => s.id).join(' ')}
+  style={gridVars(rects)}
+>
+  <a class="tile__card" href={`/projects/${project.id}`}>
+    <Image
+      class="tile__img"
+      src={data.cover}
+      alt=""
+      widths={[400, 600, 900, 1300]}
+      sizes={sizes}
+      loading={priority ? 'eager' : 'lazy'}
+      fetchpriority={priority ? 'high' : undefined}
+      style={`view-transition-name: cover-${project.id}`}
+    />
+    <div class="tile__text">
+      <p class="tile__meta">
+        <span>{range(data.start, data.end)}</span>
+        {data.draft && <span>Draft</span>}
+      </p>
+      <h2 class="tile__title">{data.title}</h2>
+      <div class="tile__more">
+        <div>
+          <p class="tile__summary">{data.summary}</p>
+          <p class="tile__role">{[CATEGORY_LABELS[data.category], data.role].filter(Boolean).join(' · ')}</p>
+          {skills.length > 0 && (
+            <ul class="tile__tools" aria-label="Tools">
+              {skills.map((s) => <li>{s.data.name}</li>)}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  </a>
+</li>
+
+<style>
+  .tile {
+    position: relative;
+    grid-area: var(--a2);
+    min-width: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 640px) {
+    .tile { grid-area: var(--a6); }
+  }
+
+  @media (min-width: 1000px) {
+    .tile { grid-area: var(--a12); }
+  }
+
+  .tile[hidden] {
+    display: none;
+  }
+
+  /* Colors are fixed: the text always sits on a darkened photo, in both themes. */
+  .tile__card {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: #111317;
+    color: #f2f3f5;
+    text-decoration: none;
+    transition:
+      inset var(--dur-3) var(--ease),
+      border-color var(--dur-2) var(--ease),
+      box-shadow var(--dur-3) var(--ease);
+  }
+
+  .tile__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .tile__text {
+    position: relative;
+    width: 100%;
+    padding: var(--s-8) var(--s-4) var(--s-4);
+    background: linear-gradient(180deg, transparent, rgb(8 9 11 / 0.62) 38%, rgb(8 9 11 / 0.88));
+  }
+
+  .tile__meta {
+    display: flex;
+    gap: var(--s-3);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: #c9ced6;
+  }
+
+  .tile__title {
+    margin: 0.15rem 0 0;
+    font-size: var(--step-1);
+    line-height: 1.2;
+    color: inherit;
+    text-wrap: balance;
+  }
+
+  .tile__more {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--dur-3) var(--ease),
+      opacity var(--dur-2) var(--ease),
+      visibility 0s var(--dur-3);
+  }
+
+  .tile__more > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .tile__summary {
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0;
+    padding-top: var(--s-2);
+    font-size: var(--step--1);
+    line-height: 1.5;
+    color: #dfe2e7;
+  }
+
+  .tile__role {
+    margin: var(--s-2) 0 0;
+    font-size: var(--step--2);
+    color: #b9bfc8;
+  }
+
+  .tile__tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+    margin: var(--s-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tile__tools li {
+    padding: 0.12rem 0.45rem;
+    border: 1px solid rgb(255 255 255 / 0.24);
+    border-radius: var(--radius);
+    font-size: var(--step--2);
+    color: #dfe2e7;
+  }
+
+  /* Grown: hover with a real pointer, or keyboard focus. */
+  @media (hover: hover) {
+    .tile:hover { z-index: 3; }
+    .tile:hover .tile__card {
+      inset: var(--grow, -14px);
+      border-color: var(--accent);
+      box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.75);
+      transition-delay: 70ms;
+    }
+    .tile:hover .tile__more {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      visibility: visible;
+      transition-delay: 70ms;
+    }
+    .tile:hover .tile__text { background: linear-gradient(180deg, transparent, rgb(8 9 11 / 0.86) 26%, rgb(8 9 11 / 0.95)); }
+  }
+
+  .tile:has(:focus-visible) { z-index: 4; }
+  .tile__card:focus-visible {
+    inset: var(--grow, -14px);
+    border-color: var(--accent);
+    box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.75);
+  }
+  .tile__card:focus-visible .tile__more {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+  }
+  .tile__card:focus-visible .tile__text { background: linear-gradient(180deg, transparent, rgb(8 9 11 / 0.86) 26%, rgb(8 9 11 / 0.95)); }
+
+  @media (max-width: 639px) {
+    .tile__text { padding: var(--s-7) var(--s-3) var(--s-3); }
+    .tile__title { font-size: var(--step-0); }
+  }
+</style>

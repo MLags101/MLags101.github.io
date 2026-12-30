@@ -17,19 +17,19 @@ python:
   name: Python
   group: languages
   resume: true
-  projects: [arl-swarm-testbeds, mr-toad, dum-i, robin, quadfrog]
+  projects: [dumis-v2, rakk, kermit-lite, remy, salamander, arl-swarm-testbeds, mr-toad, dum-i, robin, quadfrog]
 
 matlab:
   name: MATLAB
   group: languages
   resume: true
-  projects: []
+  projects: [salamander]
 
 cpp:
   name: C++
   group: languages
   resume: true
-  projects: []
+  projects: [dumis-v2, kermit-lite, remy]
 
 # ── CAD & SIMULATION ──────────────────────────────────────────────────────────
 
@@ -37,7 +37,12 @@ solidworks:
   name: SolidWorks
   group: cad-sim
   resume: true
-  projects: [arl-swarm-testbeds, eevi, electronics-box, kermit-v3, mr-toad, kermit-v2, dum-i, robin, custom-remote, marlin, shuttle-model]
+  projects: [kermit-lite, remy, salamander, arl-swarm-testbeds, eevi, electronics-box, kermit-v3, mr-toad, kermit-v2, dum-i, robin, custom-remote, marlin, shuttle-model]
+
+onshape:
+  name: Onshape
+  group: cad-sim
+  projects: [uuv]
 
 fusion-360:
   name: Fusion 360
@@ -56,7 +61,7 @@ altium:
   group: cad-sim
   resume: true
   aliases: [Altium]
-  projects: [typhoon-bgc]
+  projects: [remy, salamander, typhoon-bgc]
 
 kicad:
   name: KiCad
@@ -74,7 +79,7 @@ aero-design:
   name: Aerodynamic Design
   group: cad-sim
   aliases: [Aerodynamic Design]
-  projects: [marlin, glider]
+  projects: [rakk, marlin, glider]
 
 tolerancing:
   name: Tolerancing
@@ -89,7 +94,7 @@ stm32:
   group: electronics
   resume: true
   aliases: [STM32, STM32CubeMX, IMU Integration]
-  projects: [stm-remote]
+  projects: [remy, salamander, stm-remote]
 
 arduino:
   name: Arduino / AVR
@@ -101,13 +106,13 @@ arduino:
 raspberry-pi:
   name: Raspberry Pi
   group: electronics
-  projects: [eevi, mr-toad, kermit-v2, robin, quadfrog]
+  projects: [kermit-lite, eevi, mr-toad, kermit-v2, robin, quadfrog]
 
 rf-comms:
   name: RF Comms
   group: electronics
   aliases: [RF Communication, RFID, RFID (MFRC522)]
-  projects: [electronics-box, custom-remote]
+  projects: [kermit-lite, salamander, electronics-box, custom-remote]
 
 bldc-control:
   name: Brushless Motor Control
@@ -119,7 +124,7 @@ soldering:
   name: Soldering (SMD/THT)
   group: electronics
   aliases: [Soldering, Electronics]
-  projects: [typhoon-bgc, quadfrog]
+  projects: [remy, salamander, typhoon-bgc, quadfrog]
 
 # ── ROBOTICS & FLIGHT SYSTEMS ─────────────────────────────────────────────────
 
@@ -128,7 +133,7 @@ ros2:
   group: robotics
   resume: true
   aliases: [ROS2]
-  projects: [mr-toad, dum-i]
+  projects: [dumis-v2, remy, mr-toad, dum-i]
 
 ardupilot:
   name: ArduPilot
@@ -156,7 +161,7 @@ linux:
   name: Linux
   group: robotics
   resume: true
-  projects: [arl-swarm-testbeds, dum-i]
+  projects: [dumis-v2, kermit-lite, remy, arl-swarm-testbeds, dum-i]
 
 git:
   name: Git / GitHub
@@ -171,14 +176,14 @@ git:
   group: fabrication
   resume: true
   aliases: [3D Printing]
-  projects: [arl-swarm-testbeds, eevi, electronics-box, kermit-v3, mr-toad, kermit-v2, dum-i, robin, custom-remote, quadfrog, marlin, shuttle-model, glider]
+  projects: [kermit-lite, remy, salamander, arl-swarm-testbeds, eevi, electronics-box, kermit-v3, mr-toad, kermit-v2, dum-i, robin, custom-remote, quadfrog, marlin, shuttle-model, glider]
 
 pcb-fab:
   name: PCB Fabrication
   group: fabrication
   resume: true
   aliases: [PCB Milling, PCB Fabrication, FlatCAM]
-  projects: [typhoon-bgc, stm-remote, custom-remote, marlin]
+  projects: [remy, salamander, typhoon-bgc, stm-remote, custom-remote, marlin]
 
 laser-cutting:
   name: Laser Cutting
